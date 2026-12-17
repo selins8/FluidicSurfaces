@@ -1,0 +1,1637 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Fluidic Surfaces · Spatial Research</title>
+  <style>
+    /* KASAI / ORGANIC CAPILLARY THEME */
+    :root {
+      --bg: #cce3fa;
+      --text: #1a1a24;
+      --card: #f4f8fc;
+      --line: #a6c8eb;
+      --fluid: #ff2a00;
+      --white: #ffffff;
+      --accent: #ff2a00;
+    }
+    
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; overflow: hidden; }
+    body { font-family: 'Helvetica Neue', Arial, sans-serif; background: var(--bg); color: var(--text); touch-action: pan-y; }
+    button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+    
+    .deck { height: 100%; position: relative; background: var(--bg); }
+    
+    .deck:before {
+      content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.3;
+      background-image: radial-gradient(var(--white) 1.5px, transparent 1.5px);
+      background-size: 20px 20px;
+    }
+    
+    .slide { position: absolute; inset: 0; padding: clamp(50px, 5vh, 70px) clamp(30px, 5vw, 80px) clamp(50px, 6vh, 70px); display: grid; align-content: center; gap: 12px; opacity: 0; visibility: hidden; transform: scale(1.02); transition: opacity 0.5s ease, transform 0.5s ease; overflow: hidden; }
+    .slide.active { opacity: 1; visibility: visible; transform: none; z-index: 2; }
+    
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: clamp(48px, 8vw, 120px); line-height: 0.85; letter-spacing: -0.05em; font-weight: 900; color: var(--fluid); }
+    h2 { font-size: clamp(28px, 4vw, 56px); line-height: 0.92; letter-spacing: -0.03em; max-width: 1100px; font-weight: 800; color: var(--text); }
+    h3 { font-size: clamp(16px, 1.8vw, 24px); line-height: 1.05; font-weight: 700; color: var(--fluid); }
+    .lead { font-size: clamp(16px, 1.8vw, 24px); line-height: 1.3; max-width: 1000px; color: #334; }
+    .small { font-size: clamp(11px, 1.1vw, 14px); line-height: 1.4; color: #556; }
+    .eyebrow { font-size: clamp(10px, 0.9vw, 13px); letter-spacing: 0.22em; font-weight: 800; color: var(--fluid); }
+    
+    .rule { border-top: 1px solid var(--line); padding-top: 12px; }
+    .grid3 { display: grid; gap: 20px; grid-template-columns: repeat(3, 1fr); }
+    
+    .card { 
+      background: var(--card); 
+      padding: 30px; 
+      border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%;
+      box-shadow: inset 0 0 20px rgba(255,255,255,0.8), 0 10px 30px rgba(0,0,0,0.05);
+      transition: all 0.4s ease;
+    }
+    .card:hover { border-radius: 50% 50% 40% 60% / 60% 40% 50% 40%; }
+    .card p { margin-top: 8px; line-height: 1.4; color: #445; }
+    
+    .tag { display: inline-block; background: var(--fluid); color: var(--white); padding: 6px 12px; margin-bottom: 10px; font-size: 10px; font-weight: 800; letter-spacing: 0.09em; border-radius: 20px; }
+    
+    .topbar { position: fixed; z-index: 20; left: 22px; right: 22px; top: 15px; display: flex; justify-content: space-between; font-size: 11px; letter-spacing: 0.13em; font-weight: 800; color: var(--text); }
+    
+    .controls { position: fixed; right: 22px; bottom: 15px; z-index: 50; display: flex; gap: 8px; }
+    .controls button { 
+      width: 50px; height: 50px; font-size: 20px; background: var(--card); color: var(--fluid); 
+      border-radius: 50%; box-shadow: 0 4px 15px rgba(255,42,0,0.2); 
+      position: relative; overflow: hidden; transition: 0.3s;
+    }
+    
+    .capillary-btn {
+      position: relative; overflow: hidden; background: var(--card); border: 2px solid var(--fluid); color: var(--fluid);
+      transition: all 0.3s ease; z-index: 1;
+    }
+    .capillary-btn::before {
+      content: ""; position: absolute; inset: -10px; z-index: -1;
+      background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M10,50 Q30,10 50,50 T90,50 M50,50 Q70,90 90,10 M10,90 Q40,60 50,50' stroke='%23ff2a00' stroke-width='2' fill='none' opacity='0.5'/%3E%3C/svg%3E");
+      background-size: 40px; opacity: 0; transition: opacity 0.3s ease, transform 0.4s ease;
+      transform: scale(0.8);
+    }
+    .capillary-btn:hover::before, .capillary-btn.active::before { opacity: 1; transform: scale(1.1); }
+    .capillary-btn:hover, .capillary-btn.active { color: var(--white); background: transparent; border-color: var(--fluid); text-shadow: 0 0 5px rgba(0,0,0,0.5); }
+    .capillary-btn.active { background: rgba(255,42,0,0.9); }
+
+    .controls button:hover { background: var(--fluid); color: var(--white); transform: scale(1.1); }
+    
+    .progress { position: fixed; left: 22px; right: 140px; bottom: 34px; height: 4px; background: rgba(255,42,0,0.1); z-index: 20; border-radius: 10px; overflow: hidden; }
+    .progress span { height: 100%; display: block; background: var(--fluid); transition: 0.4s ease-out; border-radius: 10px; }
+    .counter { position: fixed; left: 22px; bottom: 12px; font-size: 10px; letter-spacing: 0.12em; z-index: 20; font-weight: 800; color: var(--fluid);}
+    
+    .flow { display: flex; align-items: flex-start; flex-direction: column; gap: 8px; }
+    .node { padding: 12px 20px; font-weight: 800; cursor: pointer; width: 100%; text-align: left; font-size: 12px; border-radius: 30px; }
+    
+    .sim-layout { display: grid; grid-template-columns: 300px 1fr; gap: 30px; margin-top: 12px; height: 64vh; min-height: 400px; }
+    
+    .sim-box { 
+      position: relative; overflow: hidden; display: flex; justify-content: center; align-items: center; 
+      background: var(--card); cursor: grab; 
+      border-radius: 5% 15% 10% 5% / 10% 5% 15% 10%;
+      box-shadow: inset 0 0 40px rgba(204,227,250,0.8), 0 15px 40px rgba(255,42,0,0.15);
+      border: 3px solid rgba(255,255,255,0.5);
+    }
+    .sim-box:active { cursor: grabbing; }
+    canvas { display: block; width: 100%; height: 100%; mix-blend-mode: multiply; }
+    
+    .desc-text { margin-top: 15px; min-height: 40px; font-weight: bold; font-size: 13px; color: var(--fluid); padding-left: 10px; border-left: 3px solid var(--fluid); }
+    
+    .param-panel { display: flex; flex-direction: column; gap: 10px; position: relative; z-index: 10;}
+    .slider-group label { display: flex; justify-content: space-between; font-size: 10px; font-weight: 800; margin-bottom: 6px; letter-spacing: 1px; color: var(--text); }
+    
+    select { 
+      width: 100%; padding: 10px 15px; border: none; background: var(--white); font-weight: 700; font-size: 11px; margin-bottom: 8px; 
+      border-radius: 20px; cursor: pointer; outline: none; box-shadow: 0 4px 10px rgba(0,0,0,0.05); color: var(--fluid);
+    }
+    input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; cursor: pointer; position: relative; z-index: 10; padding: 10px 0;}
+    input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 6px; background: rgba(255,42,0,0.2); border-radius: 10px; }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 20px; width: 20px; border-radius: 50%; background: var(--fluid); margin-top: -7px; box-shadow: 0 0 10px rgba(255,42,0,0.5); transition: 0.2s;}
+    
+    .deform-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; position: relative; z-index: 10;}
+    .deform-menu button { padding: 10px; font-size: 10px; font-weight: 800; letter-spacing: 0.05em; border-radius: 20px; }
+
+    .ref-list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 20px; }
+    .ref-link { color: var(--fluid); text-decoration: none; font-family: monospace; font-size: 12px; display: inline-block; margin-top: 6px; }
+    
+    @media(max-width:820px){
+        .grid3 { grid-template-columns: 1fr; }
+        .slide { padding: 60px 20px 80px; }
+        .sim-layout { grid-template-columns: 1fr; height: auto; }
+        .sim-box { height: 350px; border-radius: 20px; }
+        .card { border-radius: 20px; }
+    }
+  
+    .slide.extension { overflow-y:auto; align-content:safe center; }
+    .extra-controls,.route-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:15px}
+    .extra-controls label,.test-note {font-size:12px;font-weight:700; color: var(--text);}
+    .extra-controls output {float:right; color: var(--fluid);}
+    .extra-controls .node {align-self:center;text-align:center}
+    .source-toggle {align-self:center}
+    .track {height:12px;background:rgba(255,42,0,0.1);border-radius:10px;overflow:hidden;margin:8px 0 10px; box-shadow: inset 0 2px 5px rgba(0,0,0,0.05);}
+    .track i {display:block;height:100%;width:0;background:var(--fluid); border-radius: 10px; box-shadow: 0 0 10px var(--fluid);}
+    .track.memory i {background:#ad6300}
+    .route-cell {border-top:1px solid var(--line);padding-top:10px;margin-top:8px}
+    .test-note textarea {display:block;width:100%;margin:8px 0;font:inherit; border-radius: 20px; padding: 15px; border: none; background: var(--white); box-shadow: inset 0 2px 10px rgba(0,0,0,0.05); outline: none;}
+    .hardware {margin:0;max-width:800px; background: var(--card); border-radius: 30px;}
+    .hardware svg {display:block;width:100%;max-height:235px}
+    .route-grid svg {width:100%;height:auto;max-height:340px;display:block}
+    .route-cell {cursor:pointer}
+    .route-cell:focus .sensor-base {stroke:var(--fluid);stroke-width:3}
+    .chart {width:100%;display:block;margin-top:8px}
+    
+    .organic-panel {
+      background: rgba(255,255,255,0.6);
+      backdrop-filter: blur(10px);
+      padding: 25px;
+      border-radius: 40px;
+      border: 1px solid rgba(255,255,255,0.8);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+    }
+
+    #paramForce {touch-action: pan-x; min-height: 24px; margin: 0; cursor: pointer;}
+    #deformMenu {flex-shrink:0}
+    @media(max-width:820px),(max-height:650px) {
+      .slide {overflow-y:auto;align-content:start}
+      .extension .extra-controls {grid-template-columns:repeat(2,minmax(0,1fr))}
+    }
+  
+    /* Touch layout */
+    #routeGrid {display:block; max-width:100%}
+    .ref-link {overflow-wrap:anywhere}
+    @media(max-width:820px) {
+      .slide,.slide.extension {
+        overflow-y:auto; overflow-x:hidden; align-content:start;
+        padding:calc(56px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) calc(84px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+      }
+      .topbar {top:calc(12px + env(safe-area-inset-top))}
+      .controls {bottom:calc(10px + env(safe-area-inset-bottom))}
+      .controls button {min-width:44px;min-height:44px}
+      .counter {bottom:calc(9px + env(safe-area-inset-bottom))}
+      .progress {bottom:calc(32px + env(safe-area-inset-bottom))}
+      .sim-layout {min-height:0;grid-template-columns:minmax(0,1fr);gap:12px}
+      .sim-box {height:clamp(245px,43vh,340px)}
+      .param-panel>.card {max-height:none!important;overflow:visible!important}
+      .organic-panel {padding:14px}
+      .extension .extra-controls {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+      .extra-controls label,.extra-controls details {min-width:0}
+      select,textarea {font-size:16px}
+      select,.node,.deform-menu button {min-height:44px}
+      input[type=range],#paramForce {min-height:36px;touch-action:pan-y}
+      #routeGrid {overflow-x:auto;touch-action:pan-x pan-y}
+      #routeGrid svg {min-width:560px;max-height:none}
+    }
+
+  </style>
+</head>
+<body>
+<main class="deck" id="deck">
+  <header class="topbar"><span class="assignment-label">MIDTERM ASSIGNMENT</span><span>SELIN SIVKA</span></header>
+  <nav class="controls" aria-label="Slide navigation">
+    <button id="prev" aria-label="Previous slide">←</button>
+    <button id="next" aria-label="Next slide">→</button>
+  </nav>
+  <div class="progress" aria-hidden="true"><span id="progress"></span></div>
+  <div class="counter" id="counter">01 / 11</div>
+
+  <section class="slide active">
+    <h1>FLUIDIC<br>SURFACES</h1>
+    <div class="eyebrow">RESEARCH QUESTION</div>
+    <p class="lead">How can flexible surfaces turn physical weight into visible data patterns without using any digital sensors or screens?</p>
+    <p class="small mono">PRESSURE · RADIAL CAPILLARIES · FLOW · SPATIAL DATA</p>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">DESIGN TAXONOMY · PART 01</div>
+    <h2>Basic Architecture & Properties</h2>
+    <div class="grid3">
+      <article class="card">
+        <span class="tag">SUBSTRATE</span>
+        <h3>Deformable PDMS</h3>
+        <p>Flexible external polymer sheet housing enclosed microfluidic pathways and repositories.</p>
+      </article>
+      <article class="card">
+        <span class="tag">LIQUID</span>
+        <h3>Water-Based Ink</h3>
+        <p>Dynamic fluid medium that flows and mixes under external mechanical deformation.</p>
+      </article>
+      <article class="card">
+        <span class="tag">REPOSITORIES</span>
+        <h3>Fluid & Air Nodes</h3>
+        <p>Source chambers and air channels that control internal pressure and allow reversible flow.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">DESIGN TAXONOMY · PART 02</div>
+    <h2>Flow Patterns & Deformation Inputs</h2>
+    <div class="grid3">
+      <article class="card">
+        <span class="tag">GEOMETRY</span>
+        <h3>Radial & Branching</h3>
+        <p>Primitive configurations like radial, fractal, and branch patterns that translate point forces into dispersion displays.</p>
+      </article>
+      <article class="card">
+        <span class="tag">INPUT</span>
+        <h3>Pressure & Bending</h3>
+        <p>Deformation inputs including point/area pressure, bending, and torsion that act as mechanical triggers.</p>
+      </article>
+      <article class="card">
+        <span class="tag">UTILITY</span>
+        <h3>Pressure Visualization</h3>
+        <p>Self-contained tangible interfaces informing users of invisible weight distribution in real time.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">INTERACTION SEQUENCE</div>
+    <h2>Step by step mechanics</h2>
+    <p class="small">Click the buttons below to see how physical force radiates outward through radial channels.</p>
+    <div class="sim-layout">
+      <div>
+        <div class="flow" id="anatomy">
+          <button class="node capillary-btn" data-step="0" data-text="A physical force touches the central node.">1. INPUT</button>
+          <button class="node capillary-btn" data-step="1" data-text="The pressure pushes down and squishes the central liquid reservoir.">2. STATE</button>
+          <button class="node capillary-btn" data-step="2" data-text="The material resists. Liquid prepares to escape into radial tubes.">3. RULE</button>
+          <button class="node capillary-btn" data-step="3" data-text="The color shoots out radially into all branching capillaries.">4. OUTPUT</button>
+          <button class="node capillary-btn" data-step="4" data-text="The radial pattern is clearly visible against the architectural floor.">5. FEEDBACK</button>
+        </div>
+        <div class="desc-text" id="anatomyReadout">Select a step to see the reaction.</div>
+      </div>
+      <div class="sim-box" id="seq-container">
+        <canvas id="seqCanvas"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="eyebrow">INTERACTIVE FLUIDIC COMPOSITOR</div>
+    <h2>Deformation & Display Primitives</h2>
+    <p class="small">Combine motion, geometry, and color composition layers to see how physical data maps to fluid behavior.</p>
+    <div class="sim-layout">
+      <div class="param-panel">
+        <div class="organic-panel">
+          
+          <label style="font-size: 10px; font-weight: 800; color: var(--fluid); display: block; margin-bottom: 6px;">1. MOTION INPUT</label>
+          <div class="deform-menu" id="deformMenu">
+            <button class="capillary-btn active" data-mode="point">POINT</button>
+            <button class="capillary-btn" data-mode="area">AREA</button>
+            <button class="capillary-btn" data-mode="slide">SLIDE</button>
+            <button class="capillary-btn" data-mode="bend">BEND</button>
+            <button class="capillary-btn" data-mode="twist">TWIST</button>
+            <button class="capillary-btn" data-mode="stretch">STRETCH</button>
+          </div>
+          
+          <label style="font-size: 10px; font-weight: 800; color: var(--fluid); display: block; margin-top: 15px;">2. GEOMETRY PATTERN</label>
+          <select id="geomSelect">
+            <option value="radial">Radial Capillaries</option>
+            <option value="mesh">Cellular Mesh</option>
+          </select>
+
+          <label style="font-size: 10px; font-weight: 800; color: var(--fluid); display: block; margin-top: 15px;">3. LAYER COMPOSITION</label>
+          <select id="compSelect">
+            <option value="single">Single Layer</option>
+            <option value="overlay">Isolated MultiLayer (Overlay)</option>
+            <option value="mixing">Connected MultiLayer (Mixing)</option>
+          </select>
+
+          <label style="font-size: 10px; font-weight: 800; color: var(--fluid); display: block; margin-top: 15px;">4. INK COLORS</label>
+          <select id="inkSelect">
+            <option value="yellow_blue">Yellow & Blue (Mix: Green)</option>
+            <option value="red_blue">Red & Blue (Mix: Purple)</option>
+          </select>
+          
+          <div class="slider-group" style="margin-top: 20px; border-top: 1px dashed var(--fluid); padding-top: 15px;">
+            <label style="margin-bottom: 8px; color: var(--fluid);">Deformation Intensity <span id="valForce">0%</span></label>
+            <input type="range" id="paramForce" min="0" max="100" value="0">
+          </div>
+        </div>
+      </div>
+      <div class="sim-box" id="deform-container">
+        <canvas id="deformCanvas"></canvas>
+      </div>
+    </div>
+  </section>
+
+<section class="slide extension">
+  <div class="eyebrow">PROTO-TWIN · MATERIAL TIMING</div>
+  <h2>Channel Length &amp; Memory</h2>
+  <p class="lead">Can a channel respond to a short step and still leave a readable trace?</p>
+  <div class="extra-controls">
+    <label>Applied load <output id="loadValue"></output><input id="testLoad" type="range" min="0" max="100" value="70"></label>
+    <label>Contact duration <output id="holdValue"></output><input id="testHold" type="range" min=".2" max="5" step=".1" value=".8"></label>
+    <button class="node capillary-btn" id="runPulse">Apply the same pulse</button>
+  </div>
+  <div class="grid3" id="timingCards"></div>
+  <p class="small" id="pulseStatus" aria-live="polite">Ready.</p>
+  <p class="small">Constant cross-section and fluid. Model lengths 1×, 2× and 3×. The assumed response time scales with length, with a slower return through the same path. Readability starts at 15% fill. Timing is illustrative and awaits physical calibration.</p>
+</section>
+
+  <section class="slide">
+    <div class="eyebrow">INTERACTIVE SPATIAL MODEL</div>
+    <h2>Draggable Agents & Grid Sensor Mapping</h2>
+    <p class="small">Select a numbered agent and adjust its individual pressure. Click and drag any agent across the sensor grid to test spatial response.</p>
+    <div class="sim-layout">
+      <div class="param-panel">
+        <div class="organic-panel">
+          <div class="slider-group">
+            <label style="color: var(--fluid);">Select Agent</label>
+            <select id="agentSelect">
+              <option value="0">Agent 01</option>
+              <option value="1">Agent 02</option>
+              <option value="2">Agent 03</option>
+            </select>
+          </div>
+          <div class="slider-group" style="margin-top: 20px;">
+            <label style="color: var(--fluid);">Agent Pressure <span id="valAgentP">Medium (50%)</span></label>
+            <input type="range" id="paramAgentP" min="10" max="100" value="50">
+          </div>
+        </div>
+        <button class="node capillary-btn" id="playAgents" aria-pressed="false" style="text-align: center; margin-top: 10px;">▶ Play agent demo</button>
+        <p class="small" style="text-align: center; color: var(--fluid); margin-top: 10px;">Tip: Drag agents with cursor over floor sensors.</p>
+      </div>
+      <div class="sim-box" id="step-container">
+        <canvas id="stepCanvas"></canvas>
+      </div>
+    </div>
+  </section>
+
+<section class="slide extension">
+  <div class="eyebrow">PROTO-TWIN · PUBLIC CIRCULATION · 2D / 3D EDITION</div>
+  <h2>Public Flow &amp; Route Choice</h2>
+  <div class="extra-controls">
+    <label>Scenario<select id="flowScenario"><option>Balanced</option><option>Concentrated load</option><option>Stuck channel (Error)</option></select></label>
+    <label>Channel profile<select id="flowLength"><option value="1">Short · 1×</option><option value="2">Medium · 2×</option><option value="3">Long · 3×</option></select></label>
+    <label>Channel geometry<select id="flowGeometry"><option value="radial">Radial capillaries</option><option value="mesh">Mesh</option><option value="line">Line</option><option value="wave">Wave</option></select></label>
+    <label>View<select id="flowView"><option value="plan">2D plan</option><option value="axon">3D axonometric</option></select></label>
+    <label>Layout<select id="flowLayout"><option value="concourse">Option 1 · Concourse</option><option value="campus">Option 2 · Courtyard network</option></select></label>
+    <details><summary style="font-size:12px; font-weight:bold; cursor:pointer; color: var(--fluid);">Design settings</summary><label style="margin-top:10px; display:block;">Minimum visible fill <output id="thresholdValue"></output><input id="flowThreshold" type="range" min="0" max="100" value="15"></label></details>
+    <button class="node capillary-btn" id="runFlow">Replay scenario</button>
+    <label class="source-toggle"><input type="checkbox" id="hideLoads"> Hide people and load labels</label>
+  </div>
+  <div class="route-grid" id="routeGrid"></div>
+  <progress id="flowProgress" max="12" value="0" aria-label="Replay progress" style="width:100%;accent-color:var(--fluid); border-radius: 10px; height: 8px;"></progress>
+  <p class="small" id="flowStatus" aria-live="polite">Choose a scenario and replay it.</p>
+  <p class="small" id="visibilityStatus"></p>
+  <p class="small"><b style="color:var(--fluid)">Red · visible fluid</b> &nbsp; Moving figures apply load as they pass over the sensors. Select a module to apply a short pulse.</p>
+  <p class="small">Dashed paths show pedestrian routes. Mesh and Wave show joined floor channels along the central passages.</p>
+</section>
+
+<section class="slide extension">
+  <div class="eyebrow">PROTO-TWIN · POSSIBILITY SPACE</div>
+  <h2>Test Results &amp; Revision</h2>
+  <div class="grid3" id="comparisonCards"></div>
+  <p class="small">Same load sequence · middle sensor in the passage · dashed line marks the visibility threshold.</p>
+  <div class="organic-panel" style="padding: 20px; margin-top: 15px;">
+    <h3 style="margin-bottom: 10px;">Playtest revision</h3>
+    <label class="test-note">Record the route choice before and after changing one setting.<textarea id="playtestNote" rows="2" placeholder="First setting → choice → revision → second choice"></textarea></label>
+    <button class="node capillary-btn" id="downloadNote" style="margin-top:12px;">Download playtest note</button>
+  </div>
+</section>
+
+<section class="slide extension">
+  <div class="eyebrow">PROTO-TWIN · PHYSICAL PROPOSITION</div>
+  <h2>Future Hardware Map</h2>
+  <p class="lead">A modular analog sensor for a public passage, concourse or covered square.</p>
+  <figure class="hardware" style="padding: 20px; box-shadow: inset 0 0 20px rgba(204,227,250,0.8);">
+    <svg viewBox="0 0 660 230" role="img" aria-label="Section of a floor module with a sensing membrane, sealed reservoir and visible channel">
+      <rect x="30" y="178" width="600" height="30" fill="#a6c8eb" rx="15"/>
+      <path d="M30 80 H160 Q220 108 285 80 H630" fill="none" stroke="#1a1a24" stroke-width="8" stroke-linecap="round"/>
+      <path d="M215 19 V65 m-9 -10 9 10 9 -10" fill="none" stroke="#1a1a24" stroke-width="3" stroke-linecap="round"/>
+      <ellipse cx="223" cy="130" rx="59" ry="24" fill="var(--fluid)"/>
+      <path d="M275 128 H390 Q425 128 425 100 H603" fill="none" stroke="var(--fluid)" stroke-width="9" stroke-linecap="round"/>
+      <g font-family="Arial" font-size="17" fill="#1a1a24" font-weight="bold"><text x="234" y="35">Applied load</text><text x="31" y="61">Sensing surface</text><text x="145" y="171">Sealed reservoir</text><text x="435" y="65">Visible indicator</text><text x="477" y="199">Support</text></g>
+    </svg>
+    <figcaption class="small" style="margin-top:15px; text-align: center;">Concept section. The sensing membrane drives fluid into the indicator. Its elastic recovery is the proposed return mechanism.</figcaption>
+  </figure>
+  <div class="grid3">
+    <article class="card"><h3>Sense</h3><p>Point and area loads activate neighboring modules. Bend, twist, stretch and slide remain candidate mechanisms in the deformation study.</p></article>
+    <article class="card"><h3>Remember</h3><p>Test recovery time, repeatability and whether repeated contacts remain legible. An independent route-memory circuit is a future prototype question.</p></article>
+    <article class="card"><h3>Respond</h3><p>Check contrast at the decision point, allowable floor deflection and fluid containment. Compare the display with observed load distribution.</p></article>
+  </div>
+</section>
+
+  <section class="slide">
+    <div class="eyebrow">REFERENCES</div>
+    <h2>Academic Foundation</h2>
+    <div class="rule" style="margin-top: 15px; border-top: 1px dashed var(--fluid);">
+      <ul class="ref-list">
+        <li class="card">
+          <span class="tag">ACM CHI 20</span>
+          <h3 style="font-size: 15px;">Venous Materials: Towards Interactive Fluidic Mechanisms</h3>
+          <p style="font-size: 12px;">Mor, H., Yu, T., Nakagaki, K., et al. (2020).</p>
+          <a class="ref-link" href="https://dl.acm.org/doi/fullHtml/10.1145/3313831.3376129#sec-30" target="_blank">dl.acm.org/doi/fullHtml/10.1145/3313831.3376129</a>
+        </li>
+        <li class="card">
+          <span class="tag">MIT MEDIA LAB</span>
+          <h3 style="font-size: 15px;">Prototyping Interactive Fluidic Mechanisms</h3>
+          <p style="font-size: 12px;">Tangible Media Group, MIT.</p>
+          <a class="ref-link" href="https://www.media.mit.edu/projects/prototyping-interactive-fluidic-mechanisms/overview/" target="_blank">media.mit.edu/projects/prototyping-interactive-fluidic-mechanisms</a>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+</main>
+
+<script>
+function blendInk(from, to, amount) {
+  const rgb = [1, 3, 5].map(index => {
+    const a = parseInt(from.slice(index, index + 2), 16);
+    const b = parseInt(to.slice(index, index + 2), 16);
+    return Math.round(a + (b - a) * amount);
+  });
+  return 'rgb(' + rgb.join(',') + ')';
+}
+
+  const slides = [...document.querySelectorAll('.slide')];
+  const progress = document.querySelector('#progress');
+  const counter = document.querySelector('#counter');
+  let currentSlide = 0;
+
+  function showSlide(index) {
+    currentSlide = (index + slides.length) % slides.length;
+    slides.forEach((s, i) => s.classList.toggle('active', i === currentSlide));
+    progress.style.width = ((currentSlide + 1) / slides.length * 100) + '%';
+    counter.textContent = `${String(currentSlide + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")}`;
+    
+    if (currentSlide === 3) resizeSeq();
+    if (currentSlide === 4) resizeDeform();
+    if (slides[currentSlide].contains(document.querySelector("#stepCanvas"))) resizeStep();
+  }
+
+  document.querySelector('#next').onclick = () => showSlide(currentSlide + 1);
+  document.querySelector('#prev').onclick = () => showSlide(currentSlide - 1);
+  document.addEventListener('keydown', e => {
+    if (e.target.closest('input, select, textarea, button')) return;
+    if (['ArrowRight', ' ', 'PageDown'].includes(e.key)) { e.preventDefault(); showSlide(currentSlide + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); showSlide(currentSlide - 1); }
+  });
+
+  function drawFloor(ctx, w, h) {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#f4f8fc"; 
+    ctx.fillRect(0, 0, w, h);
+    
+    ctx.fillStyle = "rgba(204, 227, 250, 0.5)";
+    let gridSize = 30;
+    for(let x=0; x<=w; x+=gridSize) {
+        for(let y=0; y<=h; y+=gridSize) {
+            ctx.beginPath();
+            ctx.arc(x + Math.sin(y*0.1)*5, y + Math.cos(x*0.1)*5, 1.5, 0, Math.PI*2);
+            ctx.fill();
+        }
+    }
+  }
+
+  function generateRadialNetwork(cx, cy, count, radius) {
+    let net = [];
+    for(let i=0; i<count; i++) {
+      let angle = (i * 2 * Math.PI) / count;
+      let ex = cx + Math.cos(angle) * radius;
+      let ey = cy + Math.sin(angle) * radius;
+      net.push({startX: cx, startY: cy, endX: ex, endY: ey, width: 4.5, dStart: 0, dEnd: radius});
+      
+      let subAngle1 = angle - 0.45;
+      let subAngle2 = angle + 0.45;
+      let subLen = 22;
+      let ex1 = ex + Math.cos(subAngle1) * subLen;
+      let ey1 = ey + Math.sin(subAngle1) * subLen;
+      let ex2 = ex + Math.cos(subAngle2) * subLen;
+      let ey2 = ey + Math.sin(subAngle2) * subLen;
+      
+      net.push({startX: ex, startY: ey, endX: ex1, endY: ey1, width: 2.5, dStart: radius, dEnd: radius + subLen});
+      net.push({startX: ex, startY: ey, endX: ex2, endY: ey2, width: 2.5, dStart: radius, dEnd: radius + subLen});
+      
+      let subSubAngle1 = subAngle1 - 0.3;
+      let subSubLen = 12;
+      net.push({startX: ex1, startY: ey1, endX: ex1 + Math.cos(subSubAngle1)*subSubLen, endY: ey1 + Math.sin(subSubAngle1)*subSubLen, width: 1.5, dStart: radius+subLen, dEnd: radius+subLen+subSubLen});
+    }
+    return net;
+  }
+
+  function drawEmptyChannels(ctx, net) {
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    net.forEach(seg => {
+      ctx.beginPath();
+      let midX = (seg.startX + seg.endX)/2 + Math.sin(seg.startY)*2;
+      let midY = (seg.startY + seg.endY)/2 + Math.cos(seg.startX)*2;
+      ctx.moveTo(seg.startX, seg.startY); 
+      ctx.quadraticCurveTo(midX, midY, seg.endX, seg.endY);
+      ctx.strokeStyle = "#e8f1fa"; 
+      ctx.lineWidth = seg.width + 6; 
+      ctx.stroke();
+    });
+  }
+
+  function drawFluid(ctx, net, reach, fluidColor = "#ff2a00") {
+    ctx.lineCap = "round";
+    net.forEach(seg => {
+      if(seg.dStart > reach) return;
+      
+      let midX = (seg.startX + seg.endX)/2 + Math.sin(seg.startY)*2;
+      let midY = (seg.startY + seg.endY)/2 + Math.cos(seg.startX)*2;
+      
+      ctx.beginPath(); ctx.moveTo(seg.startX, seg.startY);
+      if(seg.dEnd > reach) {
+        let r = (reach - seg.dStart) / (seg.dEnd - seg.dStart);
+        let currentX = seg.startX + (seg.endX - seg.startX)*r;
+        let currentY = seg.startY + (seg.endY - seg.startY)*r;
+        let approxMidX = (seg.startX + currentX)/2 + Math.sin(seg.startY)*2*r;
+        let approxMidY = (seg.startY + currentY)/2 + Math.cos(seg.startX)*2*r;
+        ctx.quadraticCurveTo(approxMidX, approxMidY, currentX, currentY);
+      } else { 
+        ctx.quadraticCurveTo(midX, midY, seg.endX, seg.endY);
+      }
+      ctx.strokeStyle = fluidColor; 
+      ctx.lineWidth = seg.width; 
+      ctx.stroke();
+    });
+  }
+
+  const seqCanvas = document.getElementById('seqCanvas');
+  const seqCtx = seqCanvas.getContext('2d');
+  const seqContainer = document.getElementById('seq-container');
+  let seqNet = [];
+  let seqStep = -1;
+  let wAlpha = 0, sqLevel = 0, fDist = 0;
+
+  function resizeSeq() {
+    seqCanvas.width = seqContainer.clientWidth;
+    seqCanvas.height = seqContainer.clientHeight;
+    seqNet = generateRadialNetwork(seqCanvas.width/2, seqCanvas.height/2, 12, 100);
+  }
+  window.addEventListener('resize', resizeSeq);
+
+  const nodes = document.querySelectorAll('#anatomy .node');
+  const readout = document.querySelector('#anatomyReadout');
+  nodes.forEach(btn => {
+    btn.onclick = () => {
+      nodes.forEach(n => n.classList.remove('active'));
+      btn.classList.add('active');
+      readout.textContent = btn.dataset.text;
+      seqStep = parseInt(btn.dataset.step);
+    };
+  });
+
+  function drawSeq() {
+    if(currentSlide !== 3) return requestAnimationFrame(drawSeq);
+    drawFloor(seqCtx, seqCanvas.width, seqCanvas.height);
+    let cx = seqCanvas.width/2, cy = seqCanvas.height/2, maxReach = 135;
+    
+    wAlpha += ((seqStep >= 0 ? 1 : 0) - wAlpha) * 0.1;
+    sqLevel += ((seqStep >= 1 ? 1 : 0) - sqLevel) * 0.1;
+    fDist += ((seqStep >= 3 ? 1 : (seqStep >= 2 ? 0.1 : 0)) - fDist) * 0.08;
+
+    drawEmptyChannels(seqCtx, seqNet);
+    let currentReach = fDist * maxReach;
+    if(currentReach > 1) drawFluid(seqCtx, seqNet, currentReach, "#ff2a00");
+
+    let resW = 22 + (sqLevel * 10);
+    seqCtx.beginPath(); seqCtx.arc(cx, cy, resW + 6, 0, Math.PI * 2);
+    seqCtx.fillStyle = "#ffffff"; seqCtx.shadowColor = "rgba(0,0,0,0.1)"; seqCtx.shadowBlur = 10; seqCtx.fill();
+    seqCtx.shadowColor = "transparent";
+    
+    seqCtx.beginPath(); seqCtx.arc(cx, cy, resW, 0, Math.PI * 2);
+    seqCtx.fillStyle = seqStep >= 0 ? "#ff2a00" : "#a6c8eb"; seqCtx.fill();
+
+    if(wAlpha > 0) {
+      seqCtx.beginPath(); seqCtx.arc(cx, cy - 35 + (sqLevel*4), 18, 0, Math.PI*2);
+      seqCtx.fillStyle = `rgba(26, 26, 36, ${wAlpha*0.9})`; seqCtx.fill();
+      seqCtx.fillStyle = `rgba(255, 255, 255, ${wAlpha})`; seqCtx.font = "bold 16px Arial"; seqCtx.textAlign = "center";
+      seqCtx.fillText("↓", cx, cy - 29 + (sqLevel*4));
+    }
+    requestAnimationFrame(drawSeq);
+  }
+
+  const defCanvas = document.getElementById('deformCanvas');
+  const defCtx = defCanvas.getContext('2d');
+  const defContainer = document.getElementById('deform-container');
+  
+  let activeMode = 'point';
+  let activeGeom = 'radial';
+  let activeComp = 'single';
+  let activeInk = 'yellow_blue';
+  
+  let targetForce = 0;
+  let currentForce = 0;
+
+  const geomMapping = {
+    point: [{val: 'radial', text: 'Radial Capillaries'}, {val: 'mesh', text: 'Cellular Mesh'}],
+    area: [{val: 'line', text: 'Line'}, {val: 'mesh', text: 'Cellular Mesh'}],
+    slide: [{val: 'line', text: 'Line'}, {val: 'wave', text: 'Wave'}],
+    bend: [{val: 'line', text: 'Line'}],
+    twist: [{val: 'line', text: 'Line'}],
+    stretch: [{val: 'line', text: 'Line'}]
+  };
+
+  const geomSelect = document.getElementById('geomSelect');
+  const compSelect = document.getElementById('compSelect');
+  const inkSelect = document.getElementById('inkSelect');
+  const paramForce = document.getElementById('paramForce');
+  const valForce = document.getElementById('valForce');
+
+  function updateGeometryOptions(mode) {
+    geomSelect.innerHTML = '';
+    geomMapping[mode].forEach(opt => {
+      let el = document.createElement('option');
+      el.value = opt.val; el.innerText = opt.text;
+      geomSelect.appendChild(el);
+    });
+    activeGeom = geomMapping[mode][0].val; 
+  }
+
+  geomSelect.onchange = e => { activeGeom = e.target.value; };
+  compSelect.onchange = e => { activeComp = e.target.value; };
+  inkSelect.onchange = e => { activeInk = e.target.value; };
+  
+  paramForce.oninput = e => {
+    targetForce = Number(e.target.value);
+    valForce.innerText = targetForce + "%";
+  };
+
+  const menuButtons = document.querySelectorAll('#deformMenu button');
+  menuButtons.forEach(btn => {
+    btn.onclick = () => {
+      menuButtons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeMode = btn.dataset.mode;
+      updateGeometryOptions(activeMode);
+    };
+  });
+
+  function resizeDeform() {
+    const width = Math.max(1, defContainer.clientWidth);
+    const scale = Math.max(1, 380 / width);
+    defCanvas.width = Math.round(width * scale);
+    defCanvas.height = Math.round(Math.max(1, defContainer.clientHeight) * scale);
+  }
+  window.addEventListener('resize', resizeDeform);
+
+  function getFluidColors() {
+      let mixColor1 = activeInk === 'yellow_blue' ? "#ff2a00" : "#ff2a00"; 
+      let mixColor2 = "#0055ff"; 
+      let mixedColor = activeInk === 'yellow_blue' ? "#804080" : "#804080"; 
+      return { c1: mixColor1, c2: mixColor2, cmix: mixedColor };
+  }
+
+  function getFluidColor(comp, isBottomLayer = false) {
+      let colors = getFluidColors();
+      if(comp === 'single') return colors.c1; 
+      if(comp === 'overlay') return isBottomLayer ? colors.c1 : colors.c2; 
+      if(comp === 'mixing') return colors.cmix; 
+      return colors.c1;
+  }
+
+  function drawDeform() {
+    if(currentSlide !== 4) return requestAnimationFrame(drawDeform);
+    
+    defCtx.globalCompositeOperation = 'source-over';
+    drawFloor(defCtx, defCanvas.width, defCanvas.height);
+    
+    currentForce = targetForce;
+    let ratio = currentForce / 100;
+    
+    let cx = defCanvas.width / 2;
+    let cy = defCanvas.height / 2;
+    
+    let layers = activeComp === 'overlay' ? 2 : 1;
+    let colors = getFluidColors();
+    const mix = Math.min(1, Math.max(0, (ratio - .15) / .65));
+    const mixedInk = blendInk(colors.c1, colors.cmix, mix);
+    const blendEnd = blendInk(colors.c2, colors.cmix, mix);
+
+    for (let layer = 0; layer < layers; layer++) {
+        defCtx.save();
+        
+        if(activeComp === 'overlay') {
+            if(layer === 0) defCtx.translate(-15, -15); 
+            else defCtx.translate(15, 15);
+        }
+
+        const fluidColor = activeComp === 'mixing' ? mixedInk : getFluidColor(activeComp, layer === 0);
+        defCtx.lineCap = "round"; defCtx.lineJoin = "round";
+
+        if(activeMode === 'point') {
+            if(activeGeom === 'radial') {
+                const radius = Math.min(100, defCanvas.width * .3, defCanvas.height * .3);
+                const network = generateRadialNetwork(cx, cy, 12, radius);
+                drawEmptyChannels(defCtx, network);
+                const reach = ratio * (radius + 35);
+                if (reach > 0) {
+                    let ink = fluidColor;
+                    if (activeComp === 'mixing') {
+                        let maxReach = radius + 35; 
+                        ink = defCtx.createRadialGradient(cx, cy, 0, cx, cy, maxReach);
+                        ink.addColorStop(0, colors.c1);
+                        ink.addColorStop(0.4, colors.c1); 
+                        ink.addColorStop(0.8, mixedInk);  
+                        ink.addColorStop(1, colors.c2);
+                    }
+                    drawFluid(defCtx, network, reach, ink);
+                }
+                defCtx.beginPath(); defCtx.arc(cx, cy, 12, 0, Math.PI * 2);
+                defCtx.fillStyle = '#fff'; defCtx.fill();
+                defCtx.beginPath(); defCtx.arc(cx, cy, 6, 0, Math.PI * 2);
+                defCtx.fillStyle = ratio > 0 ? fluidColor : '#a6c8eb'; defCtx.fill();
+            }
+            else if(activeGeom === 'mesh') {
+                let grid = 25; let size = 125;
+                defCtx.lineWidth = 7; defCtx.strokeStyle = "#ffffff";
+                defCtx.beginPath();
+                for(let x = cx - size; x <= cx + size; x+=grid) { 
+                    defCtx.moveTo(x, cy - size); 
+                    for(let y = cy - size; y <= cy + size; y+=5) { defCtx.lineTo(x + Math.sin(y*0.1)*3, y); }
+                }
+                for(let y = cy - size; y <= cy + size; y+=grid) { 
+                    defCtx.moveTo(cx - size, y); 
+                    for(let x = cx - size; x <= cx + size; x+=5) { defCtx.lineTo(x, y + Math.cos(x*0.1)*3); }
+                }
+                defCtx.stroke();
+
+                let reach = size * ratio;
+                defCtx.lineWidth = 5; defCtx.strokeStyle = ratio > 0 ? fluidColor : 'transparent';
+                
+                if (activeComp === 'mixing' && reach > 0) {
+                    let maxReach = size;
+                    let grad = defCtx.createRadialGradient(cx, cy, 0, cx, cy, maxReach);
+                    grad.addColorStop(0, colors.c1);
+                    grad.addColorStop(0.4, colors.c1);
+                    grad.addColorStop(0.8, mixedInk);
+                    grad.addColorStop(1, colors.c2);
+                    defCtx.strokeStyle = ratio > 0 ? grad : 'transparent';
+                }
+
+                defCtx.beginPath();
+                for(let x = cx - size; x <= cx + size; x+=grid) { 
+                    if (Math.abs(x - cx) < reach) { 
+                        defCtx.moveTo(x, cy - reach); 
+                        for(let y = cy - reach; y <= cy + reach; y+=5) { defCtx.lineTo(x + Math.sin(y*0.1)*3, y); }
+                    } 
+                }
+                for(let y = cy - size; y <= cy + size; y+=grid) { 
+                    if (Math.abs(y - cy) < reach) { 
+                        defCtx.moveTo(cx - reach, y); 
+                        for(let x = cx - reach; x <= cx + reach; x+=5) { defCtx.lineTo(x, y + Math.cos(x*0.1)*3); }
+                    } 
+                }
+                defCtx.stroke();
+                
+                defCtx.globalCompositeOperation = 'source-over';
+                defCtx.beginPath(); defCtx.arc(cx, cy, 25 + (ratio*12), 0, Math.PI*2); defCtx.fillStyle = "rgba(0,0,0,0.1)"; defCtx.fill();
+            }
+        } 
+        else if(activeMode === 'area') {
+            if(activeGeom === 'line') {
+                let lines = 7; let spacing = 20; let startY = cy - ((lines-1)*spacing)/2; let width = 260;
+                defCtx.lineWidth = 12; defCtx.strokeStyle = "#ffffff";
+                defCtx.beginPath();
+                for(let i=0; i<lines; i++) { 
+                    defCtx.moveTo(cx - width/2, startY + (i*spacing)); 
+                    defCtx.quadraticCurveTo(cx, startY + (i*spacing) + Math.sin(i)*10, cx + width/2, startY + (i*spacing)); 
+                }
+                defCtx.stroke();
+                
+                let reach = ratio * (width/2);
+                defCtx.lineWidth = 8; defCtx.strokeStyle = ratio > 0 ? fluidColor : 'transparent';
+                
+                if (activeComp === 'mixing' && width > 0) {
+                    let grad = defCtx.createLinearGradient(cx - width/2, cy, cx + width/2, cy);
+                    grad.addColorStop(0, colors.c1);
+                    grad.addColorStop(0.35, colors.c1);
+                    grad.addColorStop(0.5, mixedInk);
+                    grad.addColorStop(0.65, colors.c2);
+                    grad.addColorStop(1, colors.c2);
+                    defCtx.strokeStyle = ratio > 0 ? grad : 'transparent';
+                }
+
+                defCtx.beginPath();
+                for(let i=0; i<lines; i++) {
+                    let y = startY + (i*spacing);
+                    let varX = Math.sin(i) * 15 * ratio;
+                    let midY = y + Math.sin(i)*10;
+                    if(activeComp === 'mixing') { 
+                        defCtx.moveTo(cx - reach, y); defCtx.quadraticCurveTo(cx, midY, cx + reach, y); 
+                    } 
+                    else { 
+                        defCtx.moveTo(cx - reach - varX, y); defCtx.quadraticCurveTo(cx, midY, cx + reach + varX, y); 
+                    }
+                }
+                defCtx.stroke();
+                
+                defCtx.globalCompositeOperation = 'source-over';
+                defCtx.fillStyle = "rgba(0,0,0,0.1)";
+                defCtx.beginPath(); defCtx.roundRect(cx - 30, startY - 25, 60, (lines*spacing) + 30, 25); defCtx.fill();
+            }
+            else if(activeGeom === 'mesh') {
+                let size = 120; let grid = 20;
+                defCtx.lineWidth = 7; defCtx.strokeStyle = "#ffffff";
+                defCtx.beginPath();
+                for(let x = cx - size; x <= cx + size; x+=grid) { defCtx.moveTo(x, cy - size); defCtx.lineTo(x, cy + size); }
+                for(let y = cy - size; y <= cy + size; y+=grid) { defCtx.moveTo(cx - size, y); defCtx.lineTo(cx + size, y); }
+                defCtx.stroke();
+                
+                let reach = size * ratio;
+                defCtx.lineWidth = 5; defCtx.strokeStyle = ratio > 0 ? fluidColor : 'transparent';
+                if(activeComp === 'mixing' && ratio > 0) defCtx.strokeStyle = mixedInk;
+
+                defCtx.beginPath();
+                for(let x = cx - size; x <= cx + size; x+=grid) { defCtx.moveTo(x, cy - reach); defCtx.lineTo(x, cy + reach); }
+                for(let y = cy - size; y <= cy + size; y+=grid) { defCtx.moveTo(cx - reach, y); defCtx.lineTo(cx + reach, y); }
+                defCtx.stroke();
+                
+                defCtx.globalCompositeOperation = 'source-over';
+                defCtx.fillStyle = "rgba(0,0,0,0.1)";
+                defCtx.beginPath(); defCtx.roundRect(cx - reach, cy - reach, reach*2, reach*2, 20); defCtx.fill();
+            }
+        }
+        else if(activeMode === 'slide') {
+            let lines = 4; let spacing = 35; let startY = cy - ((lines-1)*spacing)/2; let width = 260;
+            let reach = ratio * width;
+            let fingerX = (cx - width/2) + reach;
+            
+            defCtx.lineWidth = 14; defCtx.strokeStyle = "#ffffff";
+            for(let i=0; i<lines; i++) {
+                let y = startY + (i*spacing);
+                if(activeGeom === 'line') { defCtx.beginPath(); defCtx.moveTo(cx - width/2, y); defCtx.quadraticCurveTo(cx, y+5, cx + width/2, y); defCtx.stroke(); } 
+                else if(activeGeom === 'wave') {
+                    defCtx.beginPath(); defCtx.moveTo(cx - width/2, y);
+                    for(let wx = cx - width/2; wx <= cx + width/2; wx+=5) { defCtx.lineTo(wx, y + Math.sin((wx - cx)*0.06)*12); }
+                    defCtx.stroke();
+                }
+                defCtx.beginPath(); defCtx.arc(cx - width/2, y, 18, 0, Math.PI*2); defCtx.stroke(); defCtx.fillStyle="#fff"; defCtx.fill();
+                defCtx.beginPath(); defCtx.arc(cx + width/2, y, 18, 0, Math.PI*2); defCtx.stroke(); defCtx.fill();
+            }
+            
+            defCtx.lineWidth = 10; defCtx.strokeStyle = ratio > 0 ? fluidColor : 'transparent';
+            if(activeComp === 'mixing' && width > 0) {
+                let grad = defCtx.createLinearGradient(cx - width/2, cy, cx + width/2, cy);
+                grad.addColorStop(0, colors.c1);
+                grad.addColorStop(0.35, colors.c1);
+                grad.addColorStop(0.5, mixedInk);
+                grad.addColorStop(0.65, colors.c2);
+                grad.addColorStop(1, colors.c2);
+                defCtx.strokeStyle = ratio > 0 ? grad : 'transparent';
+            }
+
+            for(let i=0; i<lines; i++) {
+                let y = startY + (i*spacing);
+                {
+                    if (reach > 0) {
+                        if(activeGeom === 'line') { defCtx.beginPath(); defCtx.moveTo(cx - width/2, y); defCtx.quadraticCurveTo((cx-width/2 + fingerX)/2, y+5, fingerX, y); defCtx.stroke(); } 
+                        else if(activeGeom === 'wave') {
+                            defCtx.beginPath(); defCtx.moveTo(cx - width/2, y);
+                            for(let wx = cx - width/2; wx <= fingerX; wx+=5) { defCtx.lineTo(wx, y + Math.sin((wx - cx)*0.06)*12); }
+                            defCtx.stroke();
+                        }
+                    }
+                    let lFill = activeComp === 'mixing' ? 0 : 16 * (1 - ratio);
+                    if(lFill > 0) { defCtx.beginPath(); defCtx.arc(cx - width/2, y, lFill, 0, Math.PI*2); defCtx.fillStyle=ratio > 0 ? fluidColor : '#e8f1fa'; defCtx.fill(); }
+                    if(ratio > 0.85) { 
+                        let rFill = 16 * ((ratio - 0.85) / 0.15); 
+                        defCtx.beginPath(); defCtx.arc(cx + width/2, y, rFill, 0, Math.PI*2); defCtx.fillStyle=ratio > 0 ? fluidColor : '#e8f1fa'; defCtx.fill(); 
+                    }
+                }
+            }
+            defCtx.globalCompositeOperation = 'source-over';
+            defCtx.beginPath(); defCtx.arc(fingerX, cy, 40, 0, Math.PI*2); defCtx.fillStyle = "rgba(0,0,0,0.1)"; defCtx.fill();
+        }
+        else if(activeMode === 'bend') {
+            let width = 300; let startX = cx - width/2; let endX = cx + width/2; let controlY = cy - (ratio * 140);
+            
+            defCtx.lineWidth = 55; defCtx.strokeStyle = "rgba(255,255,255,0.9)";
+            defCtx.beginPath(); defCtx.moveTo(startX, cy); defCtx.quadraticCurveTo(cx, controlY, endX, cy); defCtx.stroke();
+            
+            let segments = 80;
+            let minSpread = 0.02; let spread = minSpread + (ratio * (0.5 - minSpread));
+            let startT = 0.5 - spread; let endT = 0.5 + spread;
+            
+            defCtx.lineWidth = 12; defCtx.strokeStyle = ratio > 0 ? fluidColor : 'transparent'; 
+            if (activeComp === 'mixing' && width > 0) {
+                let grad = defCtx.createLinearGradient(startX, cy, endX, cy);
+                grad.addColorStop(0, colors.c1);
+                grad.addColorStop(0.35, colors.c1); 
+                grad.addColorStop(0.5, mixedInk);   
+                grad.addColorStop(0.65, colors.c2); 
+                grad.addColorStop(1, colors.c2);
+                defCtx.strokeStyle = ratio > 0 ? grad : 'transparent';
+            }
+
+            defCtx.beginPath(); let firstPoint = true;
+            for(let i=0; i<=segments; i++) {
+                let t = i / segments;
+                if(t >= startT && t <= endT) {
+                    let px = Math.pow(1-t, 2)*startX + 2*(1-t)*t*cx + Math.pow(t,2)*endX;
+                    let py = Math.pow(1-t, 2)*cy + 2*(1-t)*t*controlY + Math.pow(t,2)*cy;
+                    if(firstPoint) { defCtx.moveTo(px, py); firstPoint = false; } else { defCtx.lineTo(px, py); }
+                }
+            }
+            defCtx.stroke();
+            
+            defCtx.globalCompositeOperation = 'source-over';
+            let centerPx = Math.pow(1-0.5, 2)*startX + 2*(1-0.5)*0.5*cx + Math.pow(0.5,2)*endX;
+            let centerPy = Math.pow(1-0.5, 2)*cy + 2*(1-0.5)*0.5*controlY + Math.pow(0.5,2)*cy;
+            defCtx.beginPath(); defCtx.arc(centerPx, centerPy, 12 + (ratio * 3), 0, Math.PI*2); 
+            defCtx.fillStyle = ratio > 0 ? fluidColor : '#a6c8eb'; 
+            defCtx.fill();
+        }
+        else if(activeMode === 'twist') {
+            let w = 240; let h = 140; let leftX = cx - w/2; let rightX = cx + w/2;
+            
+            let pinch = ratio * 35; 
+            defCtx.lineWidth = 4; defCtx.strokeStyle = "#fff";
+            defCtx.beginPath(); defCtx.ellipse(leftX, cy, 25, h/2, 0, 0, Math.PI*2); defCtx.stroke();
+            defCtx.beginPath(); defCtx.ellipse(rightX, cy, 25, h/2, 0, 0, Math.PI*2); defCtx.stroke();
+            
+            defCtx.beginPath(); defCtx.moveTo(leftX, cy - h/2); defCtx.quadraticCurveTo(cx, cy - h/2 + pinch, rightX, cy - h/2); defCtx.stroke();
+            defCtx.beginPath(); defCtx.moveTo(leftX, cy + h/2); defCtx.quadraticCurveTo(cx, cy + h/2 - pinch, rightX, cy + h/2); defCtx.stroke();
+            
+            defCtx.strokeStyle = "rgba(255,255,255,0.7)"; defCtx.lineWidth = 2;
+            for(let y=cy-h/2+25; y<cy+h/2-10; y+=25) { 
+                let offset = (y - cy) / (h/2); 
+                let linePinch = pinch * (1 - Math.abs(offset)); 
+                defCtx.beginPath(); 
+                defCtx.moveTo(leftX, y); 
+                defCtx.quadraticCurveTo(cx, y - (offset * pinch), rightX, y); 
+                defCtx.stroke(); 
+            }
+
+            defCtx.lineWidth = 10; defCtx.strokeStyle = ratio > 0 ? "#ff2a00" : "#a6c8eb"; 
+            defCtx.beginPath(); 
+            defCtx.ellipse(cx, cy, 25 - (ratio*15), h/2 - pinch/2, ratio * Math.PI/2, -Math.PI/2, Math.PI/2); 
+            defCtx.stroke();
+            
+            let fluidReach = (w/2) * ratio; 
+            
+            if(activeComp === 'mixing' && w > 0) {
+                let grad = defCtx.createLinearGradient(leftX, cy, rightX, cy);
+                grad.addColorStop(0, colors.c1);
+                grad.addColorStop(0.35, colors.c1);
+                grad.addColorStop(0.5, mixedInk);
+                grad.addColorStop(0.65, colors.c2);
+                grad.addColorStop(1, colors.c2);
+                defCtx.strokeStyle = ratio > 0 ? grad : 'transparent';
+            } else {
+                defCtx.strokeStyle = ratio > 0 ? fluidColor : 'transparent';
+            }
+            
+            defCtx.lineWidth = 14;
+            defCtx.lineCap = "round";
+
+            if (fluidReach > 0) {
+                defCtx.beginPath(); defCtx.moveTo(leftX, cy); defCtx.lineTo(leftX + fluidReach, cy); defCtx.stroke();
+                defCtx.beginPath(); defCtx.moveTo(rightX, cy); defCtx.lineTo(rightX - fluidReach, cy); defCtx.stroke();
+            }
+            
+            let poolRadius = 20 * ratio;
+            if (poolRadius > 0) {
+                defCtx.beginPath(); defCtx.arc(leftX, cy, poolRadius, 0, Math.PI*2); 
+                defCtx.fillStyle = activeComp === 'mixing' ? colors.c1 : fluidColor; defCtx.fill();
+                
+                defCtx.beginPath(); defCtx.arc(rightX, cy, poolRadius, 0, Math.PI*2); 
+                defCtx.fillStyle = activeComp === 'mixing' ? colors.c2 : fluidColor; defCtx.fill();
+            }
+        }
+        else if(activeMode === 'stretch') {
+            let baseW = 160; let currentW = baseW + (ratio * 180); let startX = cx - currentW/2; let spacingX = currentW / 12;
+            
+            defCtx.lineWidth = 26; defCtx.strokeStyle = "#ffffff";
+            defCtx.beginPath(); defCtx.moveTo(startX - 30, cy + 45); defCtx.lineTo(startX, cy + 45);
+            for(let i=0; i<12; i++) { let x = startX + (i * spacingX); let y = (i%2 === 0) ? cy - 45 : cy + 45; defCtx.lineTo(x, y); defCtx.lineTo(x + spacingX, y); }
+            defCtx.lineTo(startX + currentW + 30, cy - 45); defCtx.stroke();
+            
+            defCtx.lineWidth = 14; defCtx.strokeStyle = ratio > 0 ? fluidColor : 'transparent'; 
+            if(activeComp === 'mixing' && currentW > 0) {
+                let grad = defCtx.createLinearGradient(startX, cy, startX + currentW, cy);
+                grad.addColorStop(0, colors.c1);
+                grad.addColorStop(0.35, colors.c1);
+                grad.addColorStop(0.5, mixedInk);
+                grad.addColorStop(0.65, colors.c2);
+                grad.addColorStop(1, colors.c2);
+                defCtx.strokeStyle = ratio > 0 ? grad : 'transparent';
+            }
+
+            defCtx.save(); 
+            let currentReach = ((currentW / 2) + 30) * ratio;
+            defCtx.beginPath();
+            defCtx.rect(cx - currentReach, cy - 110, currentReach * 2, 220);
+            defCtx.clip(); 
+
+            defCtx.beginPath(); defCtx.moveTo(startX - 30, cy + 45); defCtx.lineTo(startX, cy + 45);
+            for(let i=0; i<12; i++) { let x = startX + (i * spacingX); let y = (i%2 === 0) ? cy - 45 : cy + 45; defCtx.lineTo(x, y); defCtx.lineTo(x + spacingX, y); }
+            defCtx.lineTo(startX + currentW + 30, cy - 45); defCtx.stroke();
+            
+            defCtx.restore(); 
+        }
+        defCtx.restore();
+    }
+    requestAnimationFrame(drawDeform);
+  }
+
+  const sCanvas = document.getElementById('stepCanvas');
+  const sCtx = sCanvas.getContext('2d');
+  const sContainer = document.getElementById('step-container');
+
+  let stations = [];
+  let agents = [
+    { id: 1, x: 120, y: 120, pressure: 50 },
+    { id: 2, x: 260, y: 120, pressure: 80 },
+    { id: 3, x: 200, y: 240, pressure: 30 }
+  ];
+
+  let selectedAgentIdx = 0;
+  let isDragging = false;
+
+  const agentSelect = document.getElementById('agentSelect');
+  const paramAgentP = document.getElementById('paramAgentP');
+  const valAgentP = document.getElementById('valAgentP');
+
+  agentSelect.onchange = e => {
+    selectedAgentIdx = parseInt(e.target.value);
+    paramAgentP.value = agents[selectedAgentIdx].pressure;
+    valAgentP.innerText = agents[selectedAgentIdx].pressure + "%";
+  };
+
+  paramAgentP.oninput = e => {
+    let p = parseInt(e.target.value);
+    agents[selectedAgentIdx].pressure = p;
+    valAgentP.innerText = p + "%";
+  };
+
+  let agentViewport = null;
+  function resizeStep() {
+    const width = sContainer.clientWidth;
+    const height = sContainer.clientHeight;
+    if (!width || !height) return;
+    const previous = agentViewport || {width:380,height:340};
+    agents.forEach(agent => {
+      agent.x = Math.max(16, Math.min(width - 16, agent.x * width / previous.width));
+      agent.y = Math.max(16, Math.min(height - 16, agent.y * height / previous.height));
+    });
+    agentViewport = {width,height};
+    sCanvas.width = width;
+    sCanvas.height = height;
+    
+    stations = [
+      { x: sCanvas.width * 0.25, y: sCanvas.height * 0.3, net: generateRadialNetwork(0, 0, 10, 55) },
+      { x: sCanvas.width * 0.50, y: sCanvas.height * 0.3, net: generateRadialNetwork(0, 0, 10, 55) },
+      { x: sCanvas.width * 0.75, y: sCanvas.height * 0.3, net: generateRadialNetwork(0, 0, 10, 55) },
+      { x: sCanvas.width * 0.25, y: sCanvas.height * 0.7, net: generateRadialNetwork(0, 0, 10, 55) },
+      { x: sCanvas.width * 0.50, y: sCanvas.height * 0.7, net: generateRadialNetwork(0, 0, 10, 55) },
+      { x: sCanvas.width * 0.75, y: sCanvas.height * 0.7, net: generateRadialNetwork(0, 0, 10, 55) }
+    ];
+  }
+  window.addEventListener('resize', resizeStep);
+
+  sCanvas.onmousedown = e => {
+    let rect = sCanvas.getBoundingClientRect();
+    let mx = e.clientX - rect.left;
+    let my = e.clientY - rect.top;
+    
+    agents.forEach((ag, idx) => {
+      if(Math.hypot(ag.x - mx, ag.y - my) < 25) {
+        selectedAgentIdx = idx;
+        agentSelect.value = idx;
+        paramAgentP.value = ag.pressure;
+        valAgentP.innerText = ag.pressure + "%";
+        isDragging = true;
+      }
+    });
+  };
+
+  sCanvas.onmousemove = e => {
+    if(!isDragging) return;
+    let rect = sCanvas.getBoundingClientRect();
+    agents[selectedAgentIdx].x = e.clientX - rect.left;
+    agents[selectedAgentIdx].y = e.clientY - rect.top;
+  };
+
+  window.onmouseup = () => { isDragging = false; };
+
+  function drawInteractiveSimulation() {
+    if(!slides[currentSlide].contains(sCanvas)) return requestAnimationFrame(drawInteractiveSimulation);
+    
+    drawFloor(sCtx, sCanvas.width, sCanvas.height);
+    
+    if(stations.length === 0) resizeStep();
+
+    stations.forEach((st) => {
+      let maxActivation = 0;
+      agents.forEach(ag => {
+        let dist = Math.hypot(ag.x - st.x, ag.y - st.y);
+        if(dist < 80) {
+          let strength = (1 - (dist / 80)) * (ag.pressure * 0.9);
+          if(strength > maxActivation) maxActivation = strength;
+        }
+      });
+
+      sCtx.save();
+      sCtx.translate(st.x, st.y);
+      drawEmptyChannels(sCtx, st.net);
+      if(maxActivation > 2) {
+        drawFluid(sCtx, st.net, maxActivation, "#ff2a00"); 
+      }
+      
+      sCtx.beginPath(); sCtx.arc(0, 0, 15, 0, Math.PI*2);
+      sCtx.fillStyle = "#ffffff"; sCtx.shadowColor = "rgba(0,0,0,0.1)"; sCtx.shadowBlur = 10; sCtx.fill();
+      sCtx.shadowColor = "transparent";
+      
+      sCtx.beginPath(); sCtx.arc(0, 0, 8, 0, Math.PI*2);
+      sCtx.fillStyle = maxActivation > 10 ? "#ff2a00" : "#a6c8eb"; sCtx.fill();
+      sCtx.restore();
+    });
+
+    agents.forEach((ag, idx) => {
+      let isSel = (idx === selectedAgentIdx);
+      
+      sCtx.beginPath(); sCtx.arc(ag.x, ag.y, isSel ? 22 : 18, 0, Math.PI*2);
+      sCtx.fillStyle = isSel ? "#ff2a00" : "#1a1a24";
+      sCtx.shadowColor = "rgba(255,42,0,0.4)"; sCtx.shadowBlur = isSel ? 15 : 5; sCtx.fill();
+      sCtx.shadowColor = "transparent";
+
+      sCtx.fillStyle = "#ffffff"; sCtx.font = "bold 14px Arial"; sCtx.textAlign = "center"; sCtx.textBaseline = "middle";
+      sCtx.fillText("0" + ag.id, ag.x, ag.y);
+    });
+
+    requestAnimationFrame(drawInteractiveSimulation);
+  }
+
+  showSlide(0);
+  drawSeq();
+  drawDeform();
+  drawInteractiveSimulation();
+</script>
+<script>
+(() => {
+  const get = id => document.getElementById(id);
+  const lengths = [1, 2, 3];
+  const names = ['Short', 'Medium', 'Long'];
+  const dt = 0.02;
+  const seconds = n => n == null ? 'Below threshold' : n.toFixed(2) + ' s';
+  const track = (kind = '') => '<div class="track ' + kind + '"><i></i></div>';
+  const fill = (bar, amount) => { bar.style.width = Math.round(amount * 100) + '%'; };
+  function step(value, target, length) {
+    const time = length * (target > value ? 0.32 : 1.05);
+    return target + (value - target) * Math.exp(-dt / time);
+  }
+  function replay(duration, update, finish, paint = () => {}) {
+    let frame, start, index = 0;
+    function draw(now) {
+      start ??= now;
+      const time = Math.min(duration, (now - start) / 1000);
+      while (index < Math.floor(time / dt)) update(++index * dt);
+      paint(time);
+      if (time < duration) frame = requestAnimationFrame(draw);
+      else finish();
+    }
+    frame = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(frame);
+  }
+  const cards = get('timingCards');
+  cards.innerHTML = names.map((name, i) => {
+    const length = lengths[i];
+    const paths = generateRadialNetwork(0, 0, 10, 40).map(segment => {
+      const path = 'M' + segment.startX * length + ' ' + segment.startY * length +
+        ' L' + segment.endX * length + ' ' + segment.endY * length;
+      return '<path d="' + path + '" stroke="#e8f1fa" stroke-width="4" stroke-linecap="round"/>' +
+        '<path class="live" d="' + path + '" stroke="#ff2a00" stroke-width="3" stroke-linecap="round" pathLength="1" stroke-dasharray="0 1" data-start="' +
+        segment.dStart / 60 + '" data-end="' + segment.dEnd / 60 + '"/>';
+    }).join('');
+    return '<article class="card timing-card"><svg viewBox="-180 -180 360 360" role="img" aria-label="' +
+      name + ' channel network showing live fluid reach" style="border-radius: 50%;"><g fill="none">' + paths +
+      '</g><circle r="9" fill="#fff" stroke="#a6c8eb"/><circle class="pulse-hub" r="5" fill="#ff2a00" opacity="0"/></svg><h3 style="margin-top:10px;">' +
+      name + ' · ' + length + '×</h3>' + track() + '<p class="small">Waiting for a pulse.</p></article>';
+  }).join('');
+  let stopPulse = () => {};
+  get('runPulse').onclick = () => {
+    stopPulse();
+    const load = Number(get('testLoad').value) / 100;
+    const hold = Number(get('testHold').value);
+    const states = lengths.map(() => ({ value: 0, onset: null, linger: null }));
+    get('pulseStatus').textContent = 'Pulse running.';
+    stopPulse = replay(hold + 8, time => {
+      states.forEach((state, i) => {
+        state.value = step(state.value, time <= hold ? load : 0, lengths[i]);
+        if (state.value >= .15 && state.onset === null) state.onset = time;
+        if (time > hold && state.value < .15 && state.onset !== null && state.linger === null) {
+          state.linger = Math.max(0, time - hold - dt);
+        }
+        const card = cards.children[i];
+        paintChannels(card, state.value);
+        card.querySelector('.pulse-hub').setAttribute('opacity', state.value);
+        fill(card.querySelector('i'), state.value);
+        const after = time <= hold ? 'Measuring' : state.linger === null && state.onset !== null ? 'Still visible' : seconds(state.linger);
+        card.querySelector('p').textContent = 'Time to visible · ' + seconds(state.onset) + ' | After release · ' + after;
+      });
+    }, () => { get('pulseStatus').textContent = 'Pulse complete.'; });
+  };
+  const sensorPositions = [[208,53],[307,53],[406,53],[208,165],[307,165],[406,165],
+    [57,-15],[314,-29],[536,111],[312,225],[55,211]];
+  function buildRoute(points) {
+    const samples = [points[0]];
+    const interpolate = (a,b,t) => a.map((v,i) => v + (b[i] - v) * t);
+    for (let i = 1; i < points.length - 1; i++) {
+      const before = interpolate(points[i], points[i-1], .22);
+      const after = interpolate(points[i], points[i+1], .22);
+      for (let n = 0; n <= 8; n++) {
+        const t = n / 8;
+        samples.push(interpolate(interpolate(before, points[i], t), interpolate(points[i], after, t), t));
+      }
+    }
+    samples.push(points.at(-1));
+    let length = 0;
+    const marks = samples.map(([x,y], i) => {
+      if (i) length += Math.hypot(x-samples[i-1][0], y-samples[i-1][1]);
+      return {x,y,d:length};
+    });
+    return {marks,length,path:'M'+samples.map(p => p.join(' ')).join(' L')};
+  }
+  const courtyardRoutes = [
+    buildRoute([[-30,-36],[55,-15],[146,25],[208,53],[307,53],[406,53],[495,73],[536,111],[508,186],[435,219],[312,225],[239,206],[192,170],[124,184],[55,211],[-28,220]]),
+    buildRoute([[313,-105],[314,-29],[307,53],[224,53],[158,74],[128,112],[171,146],[208,165],[307,165],[406,165],[478,147],[536,111],[600,101],[647,88]]),
+    buildRoute([[642,247],[559,240],[479,207],[406,165],[307,165],[312,225],[244,219],[208,165],[153,130],[130,87],[208,53],[307,53],[330,-20],[314,-58],[281,-103]])
+  ];
+  const cityRoutes = courtyardRoutes.concat(courtyardRoutes.map(route => ({
+    length: route.length,
+    marks: route.marks.slice().reverse().map(mark => ({...mark, d: route.length - mark.d}))
+  })));
+  const cityPopulation = 36;
+  const queueDistance = courtyardRoutes[0].marks.reduce((nearest, mark) =>
+    Math.hypot(mark.x-307,mark.y-53) < Math.hypot(nearest.x-307,nearest.y-53) ? mark : nearest).d;
+  function courtyardPerson(time, scenario, i) {
+    const group = Math.floor(i / 6);
+    const lane = i % 6;
+    const route = cityRoutes[group];
+    const travelled = (time - lane * .56 - (group % 3) * .44) * (68 + lane % 3 * 5);
+    const stop = queueDistance - lane * 7;
+    const queued = scenario === 1 && group === 0;
+    const distance = queued ? Math.min(travelled, stop) + Math.max(0, travelled - Math.max(stop, 8 * 69)) : travelled;
+    const clamped = Math.min(route.length, Math.max(0, distance));
+    const next = Math.max(1, route.marks.findIndex(mark => mark.d >= clamped));
+    const a = route.marks[next-1], b = route.marks[next];
+    const t = (clamped - a.d) / (b.d-a.d || 1);
+    return {x:a.x+(b.x-a.x)*t, y:a.y+(b.y-a.y)*t,
+      opacity:Math.max(0, Math.min(1,distance/32,(route.length-distance)/38))};
+  }
+  function peopleAt(time, scenario, campus = false) {
+    if (campus) return Array.from({length:cityPopulation}, (_, i) => courtyardPerson(time, scenario, i));
+    return Array.from({length:12}, (_, i) => {
+      const upper = i < 6;
+      const lane = i % 6;
+      const entry = time - lane * .32;
+      const normal = 65 + entry * 63;
+      const anchor = 283 + lane * 8;
+      const approach = 65 + entry * 91;
+      const queued = Math.min(anchor, approach);
+      const x = scenario === 1 && upper ? queued + Math.max(0, time - 6) * 78 : normal;
+      const split = Math.min(1, Math.max(0, (x - 100) / 86));
+      const y = 109 + ((upper ? -56 : 56) + ((lane % 3) - 1) * 9) * split;
+      const opacity = Math.min(1, Math.max(0, (x - 45) / 30), Math.max(0, (520 - x) / 48));
+      return {x, y, opacity};
+    });
+  }
+  function loadsAt(time, scenario, people = peopleAt(time, scenario)) {
+    return sensorPositions.map(([x, y]) => Math.min(1, people.reduce((load, person) => {
+      const distance = Math.hypot(x - person.x, y - person.y);
+      return load + .4 * person.opacity * Math.max(0, 1 - distance / 47);
+    }, 0)));
+  }
+  const grid = get('routeGrid');
+  grid.innerHTML = '<svg viewBox="-16 -19 570 266" role="group" aria-label="Public concourse with six pressable floor sensors around a central island">' +
+    '<g class="floor-depth" visibility="hidden" transform="matrix(.79 .22 -.63 .58 145 13)"><path d="M54 109 H118 L186 53 H460 M118 109 L186 165 H460" fill="none" stroke="#a6c8eb" stroke-width="78" stroke-linecap="round" stroke-linejoin="round"/></g><g class="floor-plan"><g class="campus-plan" visibility="hidden"></g>' +
+    '<path d="M54 109 H118 L186 53 H460 M118 109 L186 165 H460" fill="none" stroke="#ffffff" stroke-width="78" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path d="M54 109 H118 L186 53 H460 M118 109 L186 165 H460" fill="none" stroke="#a6c8eb" stroke-dasharray="4 6"/>' +
+    '<g fill="#f4f8fc" stroke="#a6c8eb"><path d="M140 5 V-12 H447 V5 Z M140 216 V236 H447 V216 Z"/><path d="M174 109 L196 96 H447 V122 H196 Z"/><path d="M232 -12 V5 M320 -12 V5 M404 -12 V5 M232 216 V236 M320 216 V236 M404 216 V236"/></g>' +
+    '<g font-family="Arial" font-size="10" letter-spacing="1" fill="#1a1a24"><text x="12" y="144">ENTRY</text><text x="245" y="113">CENTRAL ISLAND</text><text x="458" y="54">PASSAGE</text><text x="458" y="165">OPEN WALK</text></g>' +
+    '<g class="structure" fill="none" stroke="#a6c8eb" stroke-width="1.5">' +
+    [169, 263, 362, 449].map(x => '<path d="M' + x + ' 12 V94 M' + x + ' 124 V207" stroke-dasharray="3 4"/>' +
+      [12,94,124,207].map(y => '<rect x="' + (x-3) + '" y="' + (y-3) + '" width="6" height="6" fill="#fff" rx="2"/>').join('')).join('') +
+    '<path d="M169 12 H449 M169 94 H449 M169 124 H449 M169 207 H449"/></g><g class="connectors"></g>' +
+    sensorPositions.map(([x,y], i) => '<g class="route-cell" role="button" tabindex="' + (i < 6 ? 0 : -1) + '" visibility="' + (i < 6 ? 'visible' : 'hidden') + '" aria-label="Press floor sensor ' + (i + 1) + '" transform="translate(' + x + ' ' + y + ')">' +
+      '<circle class="sensor-base" r="32" fill="transparent" stroke="transparent"/>' +
+      '<g class="channels"></g><text class="applied-load" text-anchor="middle" y="35" fill="#1a1a24" stroke="white" stroke-width="2" paint-order="stroke" font-family="Arial" font-size="10"></text></g>').join('') +
+    '</g><g class="people" pointer-events="none"></g><g class="canopy" visibility="hidden" pointer-events="none" stroke="#a6c8eb" stroke-width="1" fill="#ffffff" fill-opacity=".4">' +
+    [12,124].map(y => {
+      const p = (x, row, z) => (.79*x-.63*row+145) + ' ' + (.22*x+.58*row+2-z);
+      return '<path d="M'+p(169,y,35)+' L'+p(449,y,35)+' L'+p(449,y+82,35)+' L'+p(169,y+82,35)+' Z"/>' +
+        [169,263,362,449].map(x => '<path fill="none" d="M'+p(x,y,0)+' L'+p(x,y,35)+' L'+p(x,y+82,35)+' L'+p(x,y+82,0)+'"/>').join('');
+    }).join('') +
+    '</g><g class="concourse-indicator" transform="translate(4 0)" font-family="Arial"><rect width="110" height="57" rx="10" fill="#fff" stroke="#a6c8eb"/><text x="7" y="13" font-size="9" font-weight="bold" fill="#1a1a24">ENTRY INDICATOR</text>' +
+    '<text x="7" y="30" font-size="8" fill="#1a1a24">Passage</text><text x="7" y="47" font-size="8" fill="#1a1a24">Open walk</text><path d="M50 27 h52 M50 44 h52" stroke="#e8f1fa" stroke-width="6" stroke-linecap="round"/>' +
+    '<path class="entry-a" d="M50 27 h0" stroke="#ff2a00" stroke-width="6" stroke-linecap="round"/><path class="entry-b" d="M50 44 h0" stroke="#ff2a00" stroke-width="6" stroke-linecap="round"/></g></svg>';
+  const cells = [...grid.querySelectorAll('.route-cell')];
+  const channelLevels = sensorPositions.map(() => 0);
+  const sensorFill = sensorPositions.map(() => 0);
+  const connectorGroup = grid.querySelector('.connectors');
+  const campusPlan = grid.querySelector('.campus-plan');
+  const campusBlocks = [[91,-62,140,36],[369,-63,116,39],[76,243,130,41],[364,253,121,34],[-28,68,49,79],[568,151,58,51]];
+  campusPlan.innerHTML = '<rect x="-49" y="-116" width="715" height="420" fill="#f4f8fc" stroke="#a6c8eb" rx="20"/>' +
+    courtyardRoutes.map(({path}) => '<path d="' + path + '" fill="none" stroke="#ffffff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>').join('') +
+    campusBlocks.map(([x,y,w,h]) =>
+      '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="#e8f1fa" stroke="#a6c8eb" rx="10"/>').join('') +
+    [[268,-45],[349,-45],[268,265],[349,265],[587,74],[587,144]].map(([x,y]) =>
+      '<circle cx="'+x+'" cy="'+y+'" r="14" fill="#ffffff" stroke="#a6c8eb"/>').join('') +
+    '<g font-family="Arial" font-size="10" letter-spacing="1" fill="#1a1a24"><text x="93" y="-36">NORTH COURT</text><text x="93" y="260">SOUTH COURT</text><text x="552" y="110">LINK</text></g>';
+  const routeOverlay = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  routeOverlay.setAttribute('visibility', 'hidden');
+  routeOverlay.setAttribute('pointer-events', 'none');
+  routeOverlay.innerHTML = courtyardRoutes.map(({path}) => '<path d="'+path+'" fill="none" stroke="#ff2a00" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="3 4"/>').join('');
+  const floorPlan = grid.querySelector('.floor-plan');
+  floorPlan.insertBefore(routeOverlay, connectorGroup);
+  const campusMasses = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  campusMasses.setAttribute('visibility', 'hidden');
+  campusMasses.setAttribute('pointer-events', 'none');
+  const project = (x,y,z) => (.79*x-.63*y+145) + ',' + (.22*x+.58*y+2-z);
+  campusMasses.innerHTML = campusBlocks.map(([x,y,w,h], i) => {
+    const z = 15 + i % 3 * 8;
+    const face = (points, color) => '<polygon points="'+points.join(' ')+'" fill="'+color+'" stroke="#a6c8eb" stroke-width=".8"/>';
+    return face([project(x,y+h,0),project(x+w,y+h,0),project(x+w,y+h,z),project(x,y+h,z)], '#cce3fa') +
+      face([project(x+w,y,0),project(x+w,y+h,0),project(x+w,y+h,z),project(x+w,y,z)], '#a6c8eb') +
+      face([project(x,y,z),project(x+w,y,z),project(x+w,y+h,z),project(x,y+h,z)], '#f4f8fc');
+  }).join('');
+  grid.querySelector('svg').insertBefore(campusMasses, grid.querySelector('.people'));
+  const peopleGroup = grid.querySelector('.people');
+  peopleGroup.innerHTML = Array.from({length:cityPopulation}, () => '<g opacity="0">' +
+    '<ellipse cx="3" cy="0" rx="5" ry="2.4" fill="#1a1a24" opacity=".25"/>' +
+    '<g class="plan-person"><ellipse cy="-1" rx="4" ry="3" fill="#1a1a24"/><circle cy="-3" r="2" fill="#556"/></g>' +
+    '<g class="standing-person" visibility="hidden"><path d="M-2 -6 L-2 -1 M2 -6 L3 -1" stroke="#1a1a24" stroke-width="2" stroke-linecap="round"/>' +
+    '<path d="M-3 -15 Q0 -17 3 -15 L3 -7 Q0 -5 -3 -7 Z" fill="#445"/>' +
+    '<path d="M-2 -14 V-8" stroke="#a6c8eb" stroke-width="1.4"/><path d="M3 -14 L5 -9" stroke="#1a1a24" stroke-width="1.6"/>' +
+    '<circle cy="-19" r="2.9" fill="#1a1a24"/><circle cx="-.8" cy="-19.8" r="1.2" fill="#a6c8eb"/></g></g>').join('');
+  const figures = [...peopleGroup.children];
+  let displayedPeople = [];
+  function drawPeople(people) {
+    displayedPeople = people;
+    const axon = get('flowView').value === 'axon';
+    figures.forEach((figure, i) => {
+      const person = people[i];
+      figure.setAttribute('opacity', person?.opacity ?? 0);
+      if (!person) return;
+      const {x, y} = person;
+      const px = axon ? .79*x - .63*y + 145 : x;
+      const py = axon ? .22*x + .58*y + 2 : y;
+      figure.setAttribute('transform', 'translate(' + px + ' ' + py + ')');
+      figure.querySelector('.standing-person').setAttribute('visibility', axon ? 'visible' : 'hidden');
+      figure.querySelector('.plan-person').setAttribute('visibility', axon ? 'hidden' : 'visible');
+    });
+  }
+  const profiles = { 1: .78, 2: 1, 3: 1.24 };
+  get('flowView').onchange = () => {
+    const axon = get('flowView').value === 'axon';
+    const campus = get('flowLayout').value === 'campus';
+    grid.querySelector('svg').setAttribute('viewBox', campus ? (axon ? '-105 -90 880 440' : '-61 -124 740 437') : '-16 -19 570 266');
+    campusPlan.setAttribute('visibility', campus ? 'visible' : 'hidden');
+    campusMasses.setAttribute('visibility', campus && axon ? 'visible' : 'hidden');
+    routeOverlay.setAttribute('visibility', campus ? 'visible' : 'hidden');
+    grid.querySelector('.concourse-indicator').setAttribute('visibility', campus ? 'hidden' : 'visible');
+    cells.slice(6).forEach(cell => {
+      cell.setAttribute('visibility', campus ? 'visible' : 'hidden');
+      cell.setAttribute('tabindex', campus ? '0' : '-1');
+    });
+    grid.querySelector('.floor-plan').setAttribute('transform', axon ? 'matrix(.79 .22 -.63 .58 145 2)' : '');
+    grid.querySelector('.floor-depth').setAttribute('visibility', axon ? 'visible' : 'hidden');
+    grid.querySelector('.canopy').setAttribute('visibility', axon ? 'visible' : 'hidden');
+    drawPeople(displayedPeople);
+  };
+  get('flowLayout').onchange = () => {
+    get('flowView').onchange();
+    runFlow();
+  };
+  function updateChannels() {
+    const geometry = get('flowGeometry').value;
+    const scale = profiles[get('flowLength').value];
+    let segments;
+    if (geometry === 'radial') {
+      segments = generateRadialNetwork(0, 0, 10, 18).map(segment => ({
+        path: 'M' + segment.startX + ' ' + segment.startY + ' L' + segment.endX + ' ' + segment.endY,
+        start: segment.dStart / 45, end: segment.dEnd / 45
+      }));
+    } else {
+      const lines = [-12, -6, 0, 6, 12];
+      const paths = lines.map(y => geometry === 'wave'
+        ? 'M-18 ' + y + ' q9 -9 18 0 t18 0'
+        : 'M-18 ' + y + ' H18');
+      if (geometry === 'mesh') lines.forEach(x => paths.push('M' + x + ' -15 V15'));
+      segments = paths.map(path => ({ path, start: 0, end: 1 }));
+    }
+    const paths = segments.map(({path, start, end}) =>
+      '<path d="' + path + '" stroke="#e8f1fa" stroke-width="1.8" stroke-linecap="round"/><path class="live" d="' + path +
+      '" stroke="#ff2a00" stroke-width="2.5" stroke-linecap="round" pathLength="1" data-start="' + start + '" data-end="' + end + '"/>').join('');
+    cells.forEach((cell, i) => {
+      cell.querySelector('.channels').innerHTML = '<g fill="none" transform="scale(' + scale * (geometry === 'radial' ? .82 : 1) + ')">' + paths + '</g>';
+      paintChannels(cell, channelLevels[i]);
+    });
+    connectorGroup.innerHTML = '';
+    if (geometry === 'mesh' || geometry === 'wave') {
+      const joins = [0, 1, 3, 4];
+      connectorGroup.innerHTML = joins.map(i => {
+        const x = 208 + i % 3 * 99 + 18 * scale;
+        const y = i < 3 ? 53 : 165;
+        const gap = 99 - 36 * scale;
+        const offsets = [-12, -6, 0, 6, 12];
+        return offsets.map(offset => {
+          const path = 'M' + x + ' ' + (y + offset * scale) + (geometry === 'wave' ?
+            ' q' + gap / 4 + ' -10 ' + gap / 2 + ' 0 t' + gap / 2 + ' 0' : ' h' + gap);
+          return '<path d="' + path + '" fill="none" stroke="#e8f1fa"/><path class="bridge" data-index="' + i +
+            '" d="' + path + '" fill="none" stroke="#ff2a00" stroke-width="2" stroke-linecap="round" pathLength="1"/>';
+        }).join('');
+      }).join('');
+    }
+    paintBridges();
+  }
+  function paintBridges() {
+    connectorGroup.querySelectorAll('.bridge').forEach(bridge => {
+      const i = Number(bridge.dataset.index);
+      const left = channelLevels[i] * .5;
+      const right = channelLevels[i + 1] * .5;
+      bridge.setAttribute('stroke-dasharray', left + ' ' + (1 - left - right) + ' ' + right + ' 1');
+    });
+  }
+  function paintChannels(cell, amount) {
+    cell.querySelectorAll('.live').forEach(path => {
+      const start = Number(path.getAttribute('data-start'));
+      const end = Number(path.getAttribute('data-end'));
+      const fraction = Math.min(1, Math.max(0, (amount - start) / (end - start)));
+      path.setAttribute('stroke-dasharray', fraction + ' 1');
+    });
+  }
+  get('flowGeometry').onchange = updateChannels;
+  get('flowLength').onchange = updateChannels;
+  updateChannels();
+  get('hideLoads').onchange = () => {
+    const visibility = get('hideLoads').checked ? 'hidden' : 'visible';
+    grid.querySelector('.people').setAttribute('visibility', visibility);
+    cells.forEach(cell => cell.querySelector('.applied-load').setAttribute('visibility', visibility));
+  };
+  function renderVisibility() {
+    const threshold = Number(get('flowThreshold').value) / 100;
+    const activeCount = get('flowLayout').value === 'campus' ? cells.length : 6;
+    cells.forEach((cell, i) => {
+      channelLevels[i] = sensorFill[i] >= threshold ? sensorFill[i] : 0;
+      paintChannels(cell, channelLevels[i]);
+    });
+    paintBridges();
+    ['a', 'b'].forEach((name, branch) => {
+      const average = channelLevels.slice(branch * 3, branch * 3 + 3).reduce((a, b) => a + b, 0) / 3;
+      grid.querySelector('.entry-' + name).setAttribute('d', 'M50 ' + (27 + branch * 17) + ' h' + average * 52);
+    });
+    get('visibilityStatus').textContent = channelLevels.slice(0, activeCount).filter(Boolean).length + ' / ' + activeCount + ' sensors show red · minimum fill ' +
+      Math.round(threshold * 100) + '% · peak fill now ' + Math.round(Math.max(...sensorFill.slice(0, activeCount)) * 100) + '%';
+  }
+  get('flowThreshold').addEventListener('input', renderVisibility);
+  renderVisibility();
+  let stopFlow = () => {};
+  function runFlow(pressedIndex = null) {
+    stopFlow();
+    const scenario = pressedIndex === null ? get('flowScenario').selectedIndex : -1;
+    const length = Number(get('flowLength').value);
+    const campus = get('flowLayout').value === 'campus';
+    const duration = campus ? 25 : 12;
+    sensorFill.fill(0);
+    const button = get('runFlow');
+    const progress = get('flowProgress');
+    button.textContent = 'Restart replay';
+    progress.value = 0;
+    progress.max = duration;
+    get('flowStatus').textContent = '0.0 s · Replay started';
+    function render(time) {
+      const people = scenario === -1 ? [] : peopleAt(time, scenario, campus);
+      const loads = scenario === -1 ? cells.map((_, i) => i === pressedIndex && time <= .8 ? .85 : 0) : loadsAt(time, scenario, people);
+      if (!campus) loads.fill(0, 6);
+      cells.forEach((cell, i) => {
+        const stuck = scenario === 2 && i === 1 && time >= 3;
+        sensorFill[i] = stuck ? .9 : step(sensorFill[i], loads[i], length);
+        cell.querySelector('.applied-load').textContent = loads[i] ? 'Load ' + Math.round(loads[i] * 100) + '%' : '';
+      });
+      const release = scenario === -1 ? .8 : 7;
+      progress.value = time;
+      const phase = scenario === 1 && time >= (campus ? 5.5 : 2.5) && time < (campus ? 8 : 6) ? 'People slow and gather beside the central island' :
+        scenario === 2 && !loads.some(Boolean) && time > 10 ? 'Floor clear · stuck sensor still showing fluid' :
+        (scenario === -1 ? time < release : loads.some(Boolean)) ? 'Contacts in progress' : 'Channels draining';
+      get('flowStatus').textContent = time.toFixed(1) + ' s · ' + phase;
+    }
+    render(0);
+    const paint = time => {
+      drawPeople(scenario === -1 ? [] : peopleAt(time, scenario, campus));
+      renderVisibility();
+    };
+    paint(0);
+    stopFlow = replay(duration, render, () => {
+      button.textContent = 'Replay scenario';
+      get('flowStatus').textContent = 'Replay complete. Which branch would you choose?';
+    }, paint);
+  }
+  get('runFlow').onclick = () => runFlow();
+  cells.forEach((cell, i) => {
+    cell.addEventListener('click', () => runFlow(i));
+    cell.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      event.stopPropagation();
+      runFlow(i);
+    });
+  });
+  function compare() {
+    const threshold = Number(get('flowThreshold').value) / 100;
+    get('comparisonCards').innerHTML = lengths.map((length, i) => {
+      let value = 0;
+      let peak = 0;
+      let lastContact = 0;
+      let lastVisible = 0;
+      const points = ['24,81'];
+      for (let tick = 1; tick <= 1000; tick++) {
+        const time = tick * dt;
+        const load = loadsAt(time, 1)[1];
+        value = step(value, load, length);
+        if (load > 0) lastContact = time;
+        if (value >= threshold && value > .001) lastVisible = time;
+        peak = Math.max(peak, value);
+        if (tick % 10 === 0) points.push((24 + time * 10).toFixed(1) + ',' + (81 - value * 68).toFixed(1));
+      }
+      const level = 81 - threshold * 68;
+      const releaseX = 24 + lastContact * 10;
+      const linger = Math.max(0, lastVisible - lastContact);
+      const chart = '<svg class="chart" viewBox="0 0 240 105" role="img" aria-label="Channel fill over 20 seconds"><path d="M24 13 V81 H224" fill="none" stroke="#a6c8eb"/>' +
+        '<path d="M24 ' + level + ' H224" stroke="#1a1a24" stroke-dasharray="4 4"/><path d="M' + releaseX + ' 13 V81" stroke="#a6c8eb"/>' +
+        '<polyline points="' + points.join(' ') + '" fill="none" stroke="#ff2a00" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<g font-family="Arial" font-size="9" fill="#1a1a24"><text x="0" y="11">100%</text><text x="24" y="97">0 s</text><text x="' + releaseX + '" y="97">Load clears</text><text x="200" y="97">20 s</text></g></svg>';
+      return '<article class="card"><h3>' + names[i] + ' · ' + length + '×</h3>' + chart + '<p>Peak fill · ' +
+        Math.round(peak * 100) + '%</p><p>Visible after release · ' + seconds(linger) + '</p></article>';
+    }).join('');
+  }
+  [['testLoad', 'loadValue', '%'], ['testHold', 'holdValue', ' s'], ['flowThreshold', 'thresholdValue', '%']].forEach(([control, output, unit]) => {
+    const update = () => { get(output).textContent = get(control).value + unit; };
+    get(control).addEventListener('input', update);
+    update();
+  });
+  get('flowThreshold').addEventListener('input', compare);
+  compare();
+  get('downloadNote').onclick = () => {
+    const url = URL.createObjectURL(new Blob([get('playtestNote').value], { type: 'text/plain' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'Fluidic Surfaces - Playtest.txt';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const play = get('playAgents');
+  let playing = false;
+  let started = null;
+  let animationFrame;
+  function pauseAgents() {
+    cancelAnimationFrame(animationFrame);
+    playing = false;
+    started = null;
+    play.textContent = '▶ Play agent demo';
+    play.setAttribute('aria-pressed', 'false');
+  }
+  function animateAgents(now) {
+    if (!playing) return;
+    if (!slides[currentSlide].contains(sCanvas)) {
+      pauseAgents();
+      return;
+    }
+    started ??= now;
+    const elapsed = (now - started) / 1000;
+    agents.forEach((agent, i) => {
+      const phase = elapsed * .75 + i * 2;
+      agent.x = sCanvas.width * (.5 + .3 * Math.sin(phase));
+      agent.y = sCanvas.height * (.5 + .21 * Math.sin(phase * .71 + i));
+    });
+    animationFrame = requestAnimationFrame(animateAgents);
+  }
+  play.onclick = () => {
+    if (playing) {
+      pauseAgents();
+      return;
+    }
+    playing = true;
+    play.textContent = 'Ⅱ Pause agent demo';
+    play.setAttribute('aria-pressed', 'true');
+    animationFrame = requestAnimationFrame(animateAgents);
+  };
+  const startDrag = sCanvas.onmousedown;
+  const moveDrag = sCanvas.onmousemove;
+  sCanvas.onmousedown = null;
+  sCanvas.onmousemove = null;
+  sCanvas.style.touchAction = 'none';
+  sCanvas.addEventListener('pointerdown', event => {
+    pauseAgents();
+    startDrag(event);
+    if (isDragging) sCanvas.setPointerCapture(event.pointerId);
+  });
+  sCanvas.addEventListener('pointermove', moveDrag);
+  const endDrag = () => { isDragging = false; };
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(event => sCanvas.addEventListener(event, endDrag));
+})();
+</script>
+</body>
+</html>
