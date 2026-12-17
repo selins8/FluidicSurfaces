@@ -1,0 +1,329 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fluidic Surfaces · Walk</title>
+<link rel="icon" href="data:,"><style>body{margin:0;color:#132341;background:#cce3fa;font:14px/1.45 Arial,sans-serif}#view{display:block;position:fixed;inset:0}header,aside,footer{position:fixed;padding:16px;background:#f7fbfff0;border-radius:20px;box-shadow:0 6px 34px #12234314}header{top:18px;left:18px}a{color:inherit}h1{letter-spacing:-.05em;margin:8px 0 0;line-height:1.1}aside{top:18px;right:18px;font:12px/1.6 monospace;max-width:300px;white-space:pre-wrap;overflow-wrap:anywhere}aside div{position:relative}video,#dots{width:100%;transform:scaleX(-1);display:block}#dots{position:absolute;inset:0}footer{bottom:18px;text-align:center;left:50%;transform:translateX(-50%);width:min(540px,90vw)}p{margin:0 0 12px}button{cursor:pointer;border:none;border-radius:40px;padding:13px;background:#132341;color:white;font-weight:bold;margin:2px}#vr{background:#c42d0b}button:hover{background:#38598d}@media(max-width:680px),(max-height:520px){header,aside,footer{font-size:11px;padding:8px}h1{font-size:16px}header{top:6px;left:6px}aside{top:6px;right:6px;width:42vw;font-size:10px}video,#dots{max-width:145px}button{font-size:11px;padding:9px}footer{bottom:6px}p{margin-bottom:4px}}footer{bottom:10px;padding:10px 14px;font-size:12px}footer p{margin-bottom:6px}button{padding:11px 15px}#vr{background:#e3310a}header,aside,footer{backdrop-filter:blur(14px)}@media(max-width:520px){button{padding:8px 6px}footer{width:92vw;padding:8px}}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head>
+<body><canvas id="view"></canvas><header><a href="./index.html">← Research slides</a><h1>Fluidic Surfaces</h1>Pressure trail simulation · 1:70</header>
+<aside><div hidden><video muted autoplay playsinline id="feed"></video><canvas id="dots"></canvas></div><output id="debug">Connecting to Three.js…</output></aside>
+<footer><p>Pinch thumb + index to walk · ring to turn left · pinky to turn right<br>Release to stop &nbsp; / &nbsp; Keyboard W · A · D</p>
+<button id="vr">Enter VR</button> <button id="start">Start Camera</button> <button id="stop">Stop Camera</button> <button id="reset">Reset Position</button></footer>
+<script type="module">
+import * as T from "three"
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
+export function detector(){
+ let held
+ return hands=>{
+  const choices=[]
+  for(const {id,p} of hands){
+   if(![0,4,8,9,16,20].every(i=>p[i]))continue
+   const size=distance(p[0],p[9])
+   if(!(size>.02))continue
+   for(const [i,action] of [[8,'Walk'],[16,'Left'],[20,'Right']]){
+    const ratio=distance(p[4],p[i])/size
+    const locked=held?.id===id&&held.action===action
+    if(ratio<(locked ? .38 : .26)) choices.push({action,id,ratio,locked})
+   }
+  }
+  // Keep a held pinch, otherwise prefer closest normalized tips, then input order.
+  held=choices.sort((a,b)=>Number(b.locked)-Number(a.locked)||a.ratio-b.ratio)[0]
+  return held||{action:'Idle',id:'—'}
+ }
+}
+export function joints(frame,space){
+ const hands=[]
+ for(const s of frame.session.inputSources){
+  if(!s.hand||!frame.getJointPose)continue
+  const p=[]
+  for(const [i,name] of [[0,'wrist'],[4,'thumb-tip'],[8,'index-finger-tip'],[9,'middle-finger-phalanx-proximal'],[16,'ring-finger-tip'],[20,'pinky-finger-tip']]){
+   const j=s.hand.get(name)
+   p[i]=j&&frame.getJointPose(j,space)?.transform.position
+  }
+  if([0,4,8,9,16,20].every(i=>p[i]))hands.push({id:s.handedness,p})
+ }
+ return hands
+}
+
+export const scale=1/70,eye=1.6,height=1.7
+const forward=new T.Vector3(),offset=new T.Vector3(),up=new T.Vector3(0,1,0)
+export function move(rig,pose,action,dt){
+ const speed=action==='Walk'?1.15:0
+ const turn=action==='Left'?36:action==='Right'?-36:0
+ const angle=turn*Math.PI/180*dt
+ if(turn){
+  offset.copy(pose.position).applyQuaternion(rig.quaternion)
+  rig.position.add(offset)
+  rig.rotateY(angle)
+  rig.position.sub(offset.applyAxisAngle(up,angle))
+ }
+ if(speed){
+  forward.set(0,0,-1).applyQuaternion(pose.quaternion).applyQuaternion(rig.quaternion)
+  forward.y=0
+  if(forward.lengthSq()>1e-5)rig.position.addScaledVector(forward.normalize(),speed*dt)
+ }
+ return {speed,turn}
+}
+export function webcam(video,canvas,report){
+ let stream,model,pending,serial=0,last=-1,hands=[],stamp=0
+ const ctx=canvas.getContext('2d')
+ function stop(){
+  serial++
+  stream?.getTracks().forEach(t=>t.stop())
+  video.srcObject=stream=null
+  hands=[]; last=-1;video.parentElement.hidden=true
+  report('Camera off')
+ }
+ async function start(){
+  stop()
+  const token=serial
+  try{
+   report('Waiting for camera permission…')
+   const media=await navigator.mediaDevices.getUserMedia({audio:false,video:{width:640,height:480}})
+   if(token!==serial)return media.getTracks().forEach(t=>t.stop())
+   stream=media; video.srcObject=media
+   await video.play()
+   if(token!==serial)return
+   video.parentElement.hidden=false
+   canvas.width=video.videoWidth;canvas.height=video.videoHeight
+   report('Loading hand model…')
+   pending??=(async()=>{
+    const {FilesetResolver,HandLandmarker}=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304/vision_bundle.mjs')
+    const files=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304/wasm')
+    return HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'},runningMode:'VIDEO',numHands:2})
+   })().catch(e=>{pending=null;throw e})
+   const ready=await pending
+   if(token===serial){model=ready;report('Camera ready')}
+  }catch(err){if(token===serial){stop();report(err.name==='NotAllowedError'?'Camera permission denied':'Camera / model unavailable · '+err.message)}}
+ }
+ function sample(now){
+  if(!stream||!model||video.readyState<2||video.paused||!stream.active||stream.getVideoTracks()[0].muted)return []
+  if(video.currentTime===last||now-stamp<33)return now-stamp<150?hands:[]
+  try{
+   last=video.currentTime;stamp=now
+   const result=model.detectForVideo(video,now)
+   ctx.clearRect(0,0,canvas.width,canvas.height)
+   ctx.fillStyle='#ff4928'
+   for(const hand of result.landmarks)for(const point of hand){
+    ctx.beginPath();ctx.arc(point.x*canvas.width,point.y*canvas.height,6,0,Math.PI*2);ctx.fill()
+   }
+   hands=result.worldLandmarks.map((p,i)=>({p,id:result.handedness[i][0].categoryName==='Left'?'right':'left'}))
+   return hands
+  }catch(err){stop();report(err.message);return []}
+ }
+ return {start,stop,sample,dispose(){stop();pending?.then(m=>m.close()).catch(()=>{})}}
+}
+export function setupXR(renderer,button,report,prepare,restore){
+ const xr=renderer.xr
+ xr.enabled=true
+ let session
+ button.onclick=async()=>{
+  if(session)return session.end()
+  if(!navigator.xr)return report('WebXR unavailable · open in Quest Browser over HTTPS')
+  button.disabled=true
+  try{
+   session=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['hand-tracking','local-floor']})
+   session.addEventListener('end',()=>{
+    session=null;restore();button.textContent='Enter VR';button.disabled=false;report('Desktop')
+   },{once:true})
+   const floor=await session.requestReferenceSpace('local-floor').then(()=>true,()=>false)
+   xr.setReferenceSpaceType(floor?'local-floor':'local')
+   prepare(floor)
+   await xr.setSession(session)
+   button.textContent='Exit VR'
+   report('VR · '+(floor?'floor':'local'))
+  }catch(e){
+   await session?.end().catch(()=>{})
+   report('VR unavailable · '+e.message)
+  }finally{button.disabled=false}
+ }
+}
+
+
+export function gallery(scene){
+ const model=new T.Group()
+ model.scale.setScalar(1/scale);scene.add(model)
+ scene.background=new T.Color(0xcce3fa)
+ scene.add(new T.HemisphereLight(0xffffff,0xb4c8ef,2))
+ const sun=new T.DirectionalLight(0xfff9ed,2);sun.position.set(5,10,4);scene.add(sun)
+ const cube=new T.BoxGeometry(),dummy=new T.Object3D(),boxes=[]
+ function box(x,y,z,w,h,d,color=0xf5f9ff){boxes.push({x,y,z,w,h,d,color})}
+ box(0,-.08,0,12,.16,18,0xa4c5e2)
+ for(let x=-6;x<=6;x++)box(x,.002,0,.012,.003,18,0x7390ad)
+ for(let z=-9;z<=9;z++)box(0,.002,z,12,.003,.012,0x7390ad)
+ for(const side of [-1,1]){
+  box(side*6,1.7,0,.16,3.4,18)
+  box(0,1.7,side*9,12,3.4,.18)
+  box(side*3.5,1.7,0,5,3.4,.24)
+  box(side*1.04,1.12,.01,.08,2.24,.3,0xff3210)
+  for(let i=0;i<4;i++){
+   const h=.45+i*.32
+   box(side*(2+i*.82),h/2,side*3,h*.55,h,.85,0x829cc4)
+  }
+ }
+ box(0,2.82,0,2,1.16,.24)
+ box(0,2.24,0,2.16,.08,.3,0xff3210)
+ box(-1.45,height/2,2,.08,height,.08,0x142345)
+ for(let i=0;i<=17;i++)box(-1.39,i*.1,2,i%5?.08:.18,.014,.08,0xff3210)
+ function sign(str,x,y,z,w){
+  const c=document.createElement('canvas');c.width=1024;c.height=160
+  const g=c.getContext('2d');g.fillStyle='#142345';g.fillRect(0,0,1024,160)
+  g.fillStyle='white';g.font='bold 66px Arial';g.textAlign='center';g.fillText(str,512,104,966)
+  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
+  const m=new T.Mesh(new T.PlaneGeometry(w*scale,w*scale/6.4),new T.MeshBasicMaterial({map}))
+  m.position.set(x,y,z).multiplyScalar(scale);model.add(m)
+ }
+ sign('01   /   FLUIDIC SURFACES   ↑',0,2.82,.14,3.15)
+ sign('1.70 m',-1.45,1.86,2,.77)
+ sign('←   RELEASE      /      PRESSURE   →',0,1.65,-8.88,6)
+ const walls=new T.InstancedMesh(cube,new T.MeshStandardMaterial(),boxes.length)
+ boxes.forEach(({x,y,z,w,h,d,color},i)=>{
+  dummy.position.set(x,y,z).multiplyScalar(scale);dummy.scale.set(w,h,d).multiplyScalar(scale);dummy.updateMatrix()
+  walls.setMatrixAt(i,dummy.matrix);walls.setColorAt(i,new T.Color(color))
+ });model.add(walls)
+ // Curved roof ribs and continuous skylight
+ for(let i=-4;i<=4;i++){
+  const arch=new T.Mesh(new T.TorusGeometry(6,.12,8,64,Math.PI),new T.MeshStandardMaterial({color:0xd3e5fb}))
+  arch.position.set(0,3.35,i*2).multiplyScalar(scale)
+  arch.scale.set(scale,scale*.36,scale);model.add(arch)
+ }
+ for(const s of [-1,1]){
+  box(4*s,3.42,0,4,.12,18,0xb3cee9)
+  box(2*s,3.43,0,.045,.2,18,0xff411c)
+  // Capillary wall graphics drawn at high resolution.
+  const panel=document.createElement('canvas');panel.width=panel.height=1024
+  const ctx=panel.getContext('2d')
+  ctx.fillStyle='#eff6ff';ctx.fillRect(0,0,1024,1024)
+  ctx.translate(512,512);ctx.lineCap='round'
+  for(let i=0;i<24;i++){
+   ctx.rotate(Math.PI/12)
+   const length=310+78*Math.sin(i*4.7)
+   for(const branch of [-1,1]){
+    ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(130,0,length*.65,36,length,branch*33)
+    ctx.strokeStyle=i%4?'#ff4822':'#97bbee';ctx.lineWidth=9;ctx.stroke()
+    ctx.beginPath();ctx.arc(length,branch*33,10,0,7);ctx.fillStyle=ctx.strokeStyle;ctx.fill()
+   }
+  }
+  ctx.fillStyle='#ff4016';ctx.beginPath();ctx.arc(0,0,98,0,7);ctx.fill()
+  const texture=new T.CanvasTexture(panel);texture.colorSpace=T.SRGBColorSpace
+  const art=new T.Mesh(new T.PlaneGeometry(3*scale,3*scale),new T.MeshBasicMaterial({map:texture}))
+  art.position.set(s*3.2,1.65,.13).multiplyScalar(scale);model.add(art)
+ }
+ // Continuous ribbon along each side of the circulation axis.
+ const tubes=new T.Group();model.add(tubes)
+ for(const side of [-1,1]){
+  for(let k=0;k<5;k++){
+   const pts=[]
+   for(let n=0;n<=36;n++){
+    const z=9-n*.5
+    pts.push(new T.Vector3(side*(4.7+.5*Math.cos(z*1.2+k*.3)),2.25+.72*Math.sin(z*.95+k*.31),z).multiplyScalar(scale))
+   }
+   tubes.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),96,(k===2?.062:.023)*scale,7,false),new T.MeshStandardMaterial({color:k===2?0xff3204:0x6889bc})))
+  }
+ }
+ const tiles=[]
+ for(let x=-2;x<=2;x++)for(let z=-8;z<9;z++)tiles.push({x:x+.5,z:z+.5,a:0})
+ const lines=new T.InstancedMesh(cube,new T.MeshBasicMaterial(),tiles.length*8)
+ model.add(lines)
+ const blue=new T.Color(0x78a1cb),red=new T.Color(0xff310b),color=new T.Color()
+ return (pos,dt,time)=>{
+  tiles.forEach((t,i)=>{
+   t.a=Math.max(Math.max(0,1-Math.hypot(t.x-pos.x,t.z-pos.z)/2.05),t.a-dt*.25)
+   color.copy(blue).lerp(red,Math.min(1,t.a*2))
+   for(let k=0;k<8;k++){
+    const a=k*Math.PI/4,r=.104+(.127+.012*Math.sin(time*4))*t.a
+    dummy.rotation.y=a
+    dummy.position.set(t.x+r*Math.cos(a),.009,t.z-r*Math.sin(a)).multiplyScalar(scale)
+    dummy.scale.set(2*r,.005,.022+.048*t.a).multiplyScalar(scale);dummy.updateMatrix()
+    lines.setMatrixAt(i*8+k,dummy.matrix);lines.setColorAt(i*8+k,color)
+   }
+  })
+  lines.instanceMatrix.needsUpdate=lines.instanceColor.needsUpdate=true
+ }
+}
+export async function loadModel(scene,url,ratio=1/70){
+ const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js')
+ const {scene:root}=await new GLTFLoader().loadAsync(url)
+ root.scale.multiplyScalar(1/ratio);scene.add(root);return root
+}
+
+
+
+
+
+
+
+const el=id=>document.getElementById(id)
+const renderer=new T.WebGLRenderer({antialias:true,canvas:el('view')})
+const scene=new T.Scene(),rig=new T.Group(),camera=new T.PerspectiveCamera(70,1,.025,100)
+scene.add(rig);rig.add(camera)
+const paint=gallery(scene),detect=detector()
+let message='Camera off',active=false,previous=0,count=0,mark=0,fps=0,keys=new Set()
+const cam=webcam(el('feed'),el('dots'),s=>message=s)
+const hud=document.createElement('canvas');hud.width=768;hud.height=80
+const g=hud.getContext('2d'),map=new T.CanvasTexture(hud)
+map.colorSpace=T.SRGBColorSpace
+const label=new T.Mesh(new T.PlaneGeometry(.52,.054),new T.MeshBasicMaterial({map,depthTest:false,depthWrite:false}))
+label.position.set(0,-.29,-.85);label.renderOrder=10;camera.add(label);label.visible=false
+function resize(){
+ if(active)return
+ renderer.setPixelRatio(Math.min(1.6,devicePixelRatio))
+ renderer.setSize(innerWidth,innerHeight)
+ camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
+}
+function reset(){
+ keys.clear();detect([]);rig.position.set(0,0,6);rig.rotation.set(0,0,0)
+ camera.position.set(0,eye,0);camera.rotation.set(-.21,0,0);camera.scale.setScalar(1)
+ camera.fov=70;camera.near=.025;camera.far=100;resize()
+}
+reset()
+addEventListener('resize',resize)
+el('reset').onclick=reset
+el('start').onclick=()=>{if(!active)cam.start()}
+el('stop').onclick=()=>{cam.stop();detect([])}
+setupXR(renderer,el('vr'),s=>message=s,floor=>{
+ cam.stop();reset();camera.rotation.set(0,0,0);active=true;label.visible=true
+ rig.position.y=floor?0:eye
+},()=>{active=false;label.visible=false;reset()})
+addEventListener('keydown',e=>{if(!active)keys.add(e.code)})
+addEventListener('keyup',e=>keys.delete(e.code))
+addEventListener('blur',()=>keys.clear())
+const head=new T.Object3D(),position=new T.Vector3()
+renderer.setAnimationLoop((now,frame)=>{
+ const dt=Math.min(.06,Math.max(0,(now-previous)/1000));previous=now
+ let pose=camera,hands=[],tracking=message
+ if(active){
+  const space=renderer.xr.getReferenceSpace()
+  const viewer=frame&&space&&frame.session.visibilityState==='visible'&&frame.getViewerPose(space)
+  if(viewer){
+   head.position.copy(viewer.transform.position);head.quaternion.copy(viewer.transform.orientation)
+   pose=head;hands=joints(frame,space)
+  }
+  tracking=hands.length?'Native XR':'No hands · enable hand tracking / show palms'
+ }else if(!document.hidden)hands=cam.sample(now)
+ let {action,id}=detect(hands)
+ if(!active&&!document.hidden&&action==='Idle'&&!el('feed').srcObject){
+  action=keys.has('KeyW')?'Walk':keys.has('KeyA')?'Left':keys.has('KeyD')?'Right':'Idle'
+  if(action!=='Idle')id='Keys'
+ }
+ const {speed,turn}=move(rig,pose,action,dt)
+ position.copy(pose.position).applyQuaternion(rig.quaternion).add(rig.position)
+ paint(position,dt,now*.001)
+ count++
+ if(now-mark>300){
+  fps=Math.round(count*1000/(now-mark));mark=now;count=0
+ }
+ const pinch=id==='Keys'?'—':({Walk:'index',Right:'pinky',Left:'ring'})[action]||'—'
+ const line=active&&!hands.length?tracking:action+'  /  '+id+'  /  '+pinch+'  ·  '+fps+' fps'
+ if(active&&hud.dataset.last!==line){
+  hud.dataset.last=line;g.fillStyle='#122343';g.fillRect(0,0,768,80)
+  g.fillStyle='white';g.font='32px Arial';g.fillText(line,24,52,715);map.needsUpdate=true
+ }
+ const info=(active?'XR on':'Desktop · XR off')+'   /   1:70   /   '+fps+' fps\n'+tracking+' · '+hands.length+' hands\n'+id+' · '+pinch+' · '+action+'   /   '+speed+' m/s   /   '+turn+'°/s'
+ if(el('debug').textContent!==info)el('debug').textContent=info
+ renderer.render(scene,camera)
+})
+addEventListener('pagehide',event=>{
+ cam.stop();renderer.xr.getSession()?.end()
+ if(event.persisted)return
+ renderer.setAnimationLoop(null);cam.dispose()
+ scene.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose();if(o.isInstancedMesh)o.dispose()})
+ renderer.dispose()
+})
+</script></body></html>
